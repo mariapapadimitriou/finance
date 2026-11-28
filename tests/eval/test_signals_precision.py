@@ -26,7 +26,9 @@ FLOORS = {
     "transfers.pair_ask@1": 1.00,     # 2 / 2 (fixtures/pairs_to_ask.json)
     "recurring.price_rise@1": 1.00,   # 1 / 1 (fixtures/price_rise.json)
     "recurring.forgotten@1": 1.00,    # 1 / 1 (fixtures/subscriptions_forgotten.json)
-    "trips@1": 1.00,                  # 2 / 2 (fixtures/past_trips.json: the whole history)
+    # @1 asked about a trip she never went on (2026-11-28): 2 / 7 with the
+    # five fixtures/trips_*.json. @2 asks about none of them.
+    "trips@2": 1.00,                  # 2 / 2 (fixtures/past_trips.json + trips_*.json)
     # A pattern at a shop that sells everything (fixtures/her_answers.json):
     # her Yes is what keeps it from sorting (AI detects, she confirms).
     "pattern_sort.category@1": 0.50,  # 1 / 2

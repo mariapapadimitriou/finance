@@ -2534,6 +2534,9 @@ struct Lenient<T: Decodable>: Decodable {
     }
 }
 
+extension Lenient: Equatable where T: Equatable {}
+extension Lenient: Hashable where T: Hashable {}
+
 /// Any JSON, kept as it came, to send back unchanged (an Undo payload).
 indirect enum JSONValue: Codable, Hashable {
     case string(String), number(Double), bool(Bool), null

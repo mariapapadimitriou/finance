@@ -13,19 +13,27 @@ kinds of signal:
 * new places: a run of first-time merchants, at least RUN_MIN rows on two
   or more days, no more than RUN_GAP days apart. Not in her first SETTLE
   days of history, when every merchant is new;
-* away: a run of spending, as long, in a city (where Plaid gives one) that
-  isn't home. Home is the city she's mostly in around then, so a move
-  doesn't make months of her life "away"; a second trip to the same place,
-  same hotel and restaurants, is still away;
-* a booking: a flight (Travel) in the two weeks before or during it, or a
-  hotel (Lodging) then that isn't in her home city;
+* away: a run of spending, as long, in one city (where Plaid gives one)
+  that isn't home, in person at AWAY_SHOPS places or more; an online
+  order's city is the shop's head office and never counts. Home is the
+  city she's mostly in around then, so a move doesn't make months of her
+  life "away"; a second trip to the same place, same hotel and
+  restaurants, is still away;
+* a booking: a flight (Travel, but never a ride, a fare or parking, which
+  the bank's old categories file under Travel) in the two weeks before or
+  during it, or a hotel (Lodging) then that isn't in her home city. With
+  only new places beside it, the booking must be BOOKED_NEAR days before
+  or during: one made weeks ahead is for a trip still to come;
 * foreign transaction fees during it (on two days or more, a run too);
 * gone from home: with away only, nothing spent in her home city on any of
   those days, where she spends there most days around them (a road trip
   with no booking, to a place she's been before).
 
 A run of one kind and a second kind with it make an ask; one alone never
-does. Runs that touch are one trip. A stay longer than RUN_SPAN days isn't
+does. Never when she spent in person in her home city on most of its days
+(a new neighbourhood, online orders), nor when the place is her home a
+month later (a move). trips@2, 2026-11-28: @1 asked a trip she never went
+on; tests/eval/fixtures/trips_*.json are the ways it could. Runs that touch are one trip. A stay longer than RUN_SPAN days isn't
 a trip (a work stint), and the same away city again within STINT_GAP days
 is the same stay. Her whole history counts, back to the first day: after
 Start over she's asked about every trip again, newest first.
@@ -68,6 +76,15 @@ HOME_MIN = 10                       # rows with a city needed to say so; else he
 AROUND = 28                         # "gone from home": the days either side that show her usual
 STEADY_DAYS = 14                    # at least this many of them in her history
 STEADY_SHARE = 0.5                  # and she spent in her home city on at least half
+# trips@2 (2026-11-28, a trip she never went on): what a booking, being
+# away and being at home need now. Plaid's old categories file taxis, ride
+# shares, transit and parking under Travel; none of them is a flight.
+GROUND = re.compile(r"taxi|ride ?share|car service|public transport|transit|parking|toll|gas station|"
+                    r"\bfuel\b|^TRANSPORTATION", re.I)
+BOOKED_NEAR = 3                     # with only new places, a booking this close before (or during)
+AWAY_SHOPS = 3                      # an away run: this many places in that one city
+AT_HOME_SHARE = 0.5                 # spent in her home city on more of its days than this: at home
+MOVED_AFTER = 31                    # the place is her home this many days after: she moved
 FEE =re.compile(r"\b(foreign transaction fee|forex fee|fx fee|foreign fee|non-sterling|conversion fee)\b", re.I)
 
 
@@ -294,6 +311,17 @@ def _city(t: Transaction) -> str:
     return " ".join(str((t.raw or {}).get("city") or "").split())
 
 
+def _online(t: Transaction) -> bool:
+    """Bought online (Plaid's payment channel): its city is the shop's head
+    office, not where she was."""
+    return str((t.raw or {}).get("channel") or "").lower() == "online"
+
+
+def _ground(t: Transaction) -> bool:
+    """A ride, a fare or parking, whatever the bank files it under."""
+    return bool(GROUND.search(str((t.raw or {}).get("issuer_category") or "")))
+
+
 def _spending(t: Transaction) -> bool:
     return t.amount > 0 and not t.excluded and (t.category or "Other") not in NON_SPEND
 
@@ -396,20 +424,28 @@ def candidates(st, txns: list[Transaction], today: str) -> list[dict]:
     there = [t for t in spend if t.amount > 0 and (t.category or "") not in ("Travel", "Lodging")
              and not FEE.search(t.description or "")]
     new = [t for t in there if _day(t) >= settled and first_seen.get(merchant_key(t.merchant or "")) == _day(t)]
-    away = [t for t in there if _city(t) and _city(t) != home(_day(t))]
 
     def enough(run: list[Transaction], rows: int) -> bool:
         return len(run) >= rows and len({_day(t) for t in run}) >= 2
 
+    # Away is in one place, in person: a run in that city, at a few places.
+    # An online order's city is its head office (trips@2).
+    away = [t for t in there if _city(t) and not _online(t) and _city(t) != home(_day(t))]
+    by_city: dict[str, list[Transaction]] = {}
+    for t in away:
+        by_city.setdefault(_city(t), []).append(t)
+    away_runs = [r for rows in by_city.values() for r in _stints(_runs(rows))
+                 if enough(r, RUN_MIN) and len({merchant_key(t.merchant or "") for t in r}) >= AWAY_SHOPS]
+
     windows = _windows({
         "new": [r for r in _runs(new) if enough(r, RUN_MIN)],
-        "away": [r for r in _stints(_runs(away)) if enough(r, RUN_MIN)],
+        "away": away_runs,
         "fees": [r for r in _runs(fee_rows) if enough(r, 2)],
     })
-    flights_all = [t for t in spend if t.category == "Travel"]
+    flights_all = [t for t in spend if t.category == "Travel" and not _ground(t)]
     hotels_all = [t for t in spend if t.category == "Lodging" and not (_city(t) and _city(t) == home(_day(t)))]
     there_days = [_day(t) for t in there]
-    at_home = {_day(t) for t in there if _city(t) and _city(t) == home(_day(t))}
+    at_home = {_day(t) for t in there if _city(t) and not _online(t) and _city(t) == home(_day(t))}
 
     def gone_from_home(start: str, end_: str) -> bool:
         """Nothing spent at home those days, where she spends there most days
@@ -439,12 +475,25 @@ def candidates(st, txns: list[Transaction], today: str) -> list[dict]:
         hotels = [t for t in hotels_all if before <= _day(t) <= end_]
         fees = [t for t in fee_rows if start <= _day(t) <= after]
         inside = there[bisect_left(there_days, start):bisect_right(there_days, end_)]
-        with_city = [t for t in inside if _city(t)]
+        with_city = [t for t in inside if _city(t) and not _online(t)]
         elsewhere = Counter(_city(t) for t in with_city if _city(t) != home(_day(t)))
         top = elsewhere.most_common(1)
         place = top[0][0] if top and top[0][1] * 2 >= len(with_city) else None
         away_ = "away" in w["kinds"] or place is not None
-        signals = ["new" in w["kinds"], away_, bool(flights or hotels), "fees" in w["kinds"] or bool(fees),
+        s, e = date.fromisoformat(start), date.fromisoformat(end_)
+        days = [(s + timedelta(days=i)).isoformat() for i in range(span)]
+        if sum(d in at_home for d in days) > AT_HOME_SHARE * span:
+            continue                                        # she spent at home on most of those days
+        city = place or (top[0][0] if top else None)
+        later = (e + timedelta(days=MOVED_AFTER)).isoformat()
+        if city and later < today and home(later) == city:
+            continue                                        # she moved there
+        # With only new places to go on, a booking weeks before is for a
+        # trip still to come.
+        near = (s - timedelta(days=BOOKED_NEAR)).isoformat()
+        booked = bool(flights or hotels) if away_ or fees or "fees" in w["kinds"] \
+            else any(near <= _day(t) <= end_ for t in flights + hotels)
+        signals = ["new" in w["kinds"], away_, booked, "fees" in w["kinds"] or bool(fees),
                    away_ and gone_from_home(start, end_)]
         if sum(signals) < 2:
             continue                                        # one signal is not enough
@@ -493,10 +542,31 @@ def asks(st, cands: list[dict], today: str) -> list[dict]:
     return recent + shown
 
 
+def _dates(cid: str) -> tuple[str, str] | None:
+    """A question's id is its dates, "2026-03-04:2026-03-09"."""
+    try:
+        start, end_ = cid.split(":")
+        date.fromisoformat(start), date.fromisoformat(end_)
+    except ValueError:
+        return None
+    return (start, end_) if start <= end_ else None
+
+
+def _find(cands: list[dict], cid: str) -> dict | None:
+    """The question by its id, or the one its dates became: a row that came
+    in since (a late charge) can stretch a trip by a day, and the card she
+    was shown must still answer it (2026-11-28)."""
+    exact = next((c for c in cands if c["id"] == cid), None)
+    if exact is not None:
+        return exact
+    dates = _dates(cid)
+    return next((c for c in cands if dates and _overlaps(dates, (c["start"], c["end"]))), None)
+
+
 def ask_yes(st, cid: str, today: str, txns: list[Transaction] | None = None) -> dict | None:
     """Yes on TR-01: the trip, named for its place (or "Trip" with none)."""
     txns = st.all_transactions() if txns is None else txns
-    cand = next((c for c in candidates(st, txns, today) if c["id"] == cid), None)
+    cand = _find(candidates(st, txns, today), cid)
     if cand is None:
         return None
     name = cand["name"] or _free_name(st, "Trip")
@@ -528,9 +598,14 @@ def _free_name(st, base: str) -> str:
 def ask_skip(st, cid: str, today: str, txns: list[Transaction] | None = None) -> bool:
     """Skip on TR-01: never asked about those dates again."""
     txns = st.all_transactions() if txns is None else txns
-    cand = next((c for c in candidates(st, txns, today) if c["id"] == cid), None)
+    cand = _find(candidates(st, txns, today), cid)
     if cand is None:
-        return False
+        # Gone since she saw it: Skip still means never again for those dates.
+        dates = _dates(cid)
+        if dates is None:
+            return False
+        _skip_dates(st, *dates)
+        return True
     _skip_dates(st, cand["start"], cand["end"])
     _said(st, cand, "skip", today, status="rejected")      # never asked about again
     _count_past(st, cand, today)
