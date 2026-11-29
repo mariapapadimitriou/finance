@@ -46,12 +46,14 @@ def _a_purchase(client) -> str:
 # request since finance/request_tx.py (2026-11-19); a warm instance keeps the
 # ledger, the review and the store's reads for one ledger version between
 # requests (finance/memo.py), which is why a read is a handful of statements.
+# +3 on Home and the calendar since 2026-11-28: From last month is the month
+# picker's Leftover (api._month_results), which reads the list's rows.
 READS = {
-    "/api/home": (1, 28),
+    "/api/home": (1, 31),
     "/api/transactions/list?limit=25&offset=0": (1, 6),
     "/api/review": (1, 2),
     "/api/quick-sort": (1, 3),
-    "/api/calendar?month=2026-09": (1, 9),
+    "/api/calendar?month=2026-09": (1, 12),
     "/api/accounts/overview": (1, 18),
 }
 
@@ -71,18 +73,21 @@ def test_category_change_stays_within_budget(client):
     t = _cost(client, "post", "/api/transactions/batch/category",
               json={"ids": [tid], "category": "Groceries"})
     # +8 since 2026-11-20: the answer's review count builds "Is X where you
-    # save?" (finance/checks.py), which reads her accounts and rules.
-    assert t["tx"] <= 1 and t["stmts"] <= 75, (t["tx"], t["stmts"])
+    # save?" (finance/checks.py), which reads her accounts and rules. +19
+    # since 2026-11-28: the Allowance in the answer carries last month's
+    # Leftover, from the list's rows (api._month_results).
+    assert t["tx"] <= 1 and t["stmts"] <= 94, (t["tx"], t["stmts"])
 
 
 def test_mark_stays_within_budget(client):
     """A write's answer carries what changed (finance/changed.py): the rows
     it touched, the Allowance and the review's count. That is most of a
-    write's statements now, and what spares the phone three screen loads."""
+    write's statements now, and what spares the phone three screen loads.
+    +9 since 2026-11-28: that Allowance carries last month's Leftover."""
     tid = _a_purchase(client)
     t = _cost(client, "post", f"/api/transactions/{tid}/mark",
               json={"case": "spending", "category": "Groceries"})
-    assert t["tx"] <= 1 and t["stmts"] <= 78, (t["tx"], t["stmts"])
+    assert t["tx"] <= 1 and t["stmts"] <= 87, (t["tx"], t["stmts"])
 
 
 def test_header_says_what_the_request_spent(client):

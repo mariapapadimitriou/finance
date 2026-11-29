@@ -754,47 +754,59 @@ def round_50(amount: float) -> int:
     return int((amount + 25) // 50) * 50
 
 
-def from_last_month(transactions: list[Transaction], today: date) -> dict | None:
-    """What belongs to this month though it landed against the last one.
+def from_last_month(transactions: list[Transaction], today: date,
+                    leftover: float | None = None) -> dict | None:
+    """From last month (product owner, 2026-11-28; replaces decision 4): what
+    last month closed on, carried into this one, in up to three lines.
 
-    - Pay due at the turn of the month that arrived in its last few days,
-      when nothing from that payer has come since: November's pay on Oct 30.
-    - Money back (a friend's payback, a refund, a reimbursement) that arrived
-      this month for a charge in an earlier month: it came off that month,
-      which is over.
-    Returns {"amount_c", "lines"}, or None.
-    """
-    from .income_bills import payer_of
+    `leftover` is last month's Leftover as the month picker has it
+    (`api._month_results`: came in, less spent (bills among it), less moved
+    to savings, plus what last month carried in, so it adds up over the
+    months). None, or no last month in her history, carries nothing. The
+    picker already counts, by the charge's month, two things that only
+    arrived this month; they're shown apart so the total stays the picker's:
+
+    - Refunds for October: money back this month for October's charges
+      (a payback, a refund, a reimbursement). Adds.
+    - Late charges from October: a charge Pearl dates in October that the
+      bank posted this month (its post date, from a statement). Subtracts.
+      A bank feed dates a charge by when it posted, so one bought Oct 30 that
+      posted Nov 2 is November's and already in Spent; Pearl keeps no
+      "first seen" date, so a charge dated October without a later post date
+      can't be told apart and stays in the October line.
+
+    Pay that came early stays in the month it landed (no line of its own).
+    Returns {"amount_c", "lines"}, or None with nothing to carry."""
     first = today.replace(day=1)
-    since = (first - timedelta(days=PAY_TOLERANCE_DAYS)).isoformat()
+    last = (first - timedelta(days=1)).strftime("%Y-%m")
     month = today.strftime("%Y-%m")
+    if leftover is None or not any(t.date[:7] <= last for t in transactions):
+        return None
+    name = calendar.month_name[int(last[5:7])]
     by_id = {t.fingerprint: t for t in transactions}
-    lines, total_c = [], 0
-    pay = [t for t in transactions if _counts_as_income(t) and t.date[:10] <= today.isoformat()]
-    for t in pay:
-        if not (since <= t.date[:10] < first.isoformat()):
-            continue
-        who = payer_of(t) or t.merchant
-        earlier = sorted(date.fromisoformat(x.date[:10]) for x in pay
-                         if (payer_of(x) or x.merchant) == who and x.date[:10] < since)
-        came_since = any((payer_of(x) or x.merchant) == who and x.date[:10] >= first.isoformat() for x in pay)
-        days = _pay_days_of_month(earlier + [date.fromisoformat(t.date[:10])])
-        # Due at the turn of the month: the 1st (or so), or month end.
-        if came_since or len(earlier) < 2 or not any(d <= PAY_TOLERANCE_DAYS or d == 31 for d in days):
-            continue
-        c = _cents(-_mine(t))
-        total_c += c
-        lines.append({"label": f"{who} pay, early", "amount": _dollars(c)})
+    refunds_c = late_c = 0
     for t in transactions:
-        if t.amount >= 0 or t.month != month or t.date[:10] > today.isoformat() or is_others(t):
+        if t.date[:10] > today.isoformat() or is_others(t):
             continue
-        charge = by_id.get(t.repays or getattr(t, "refund_of", None) or "")
-        if charge is None or charge.month >= month:
-            continue
-        c = _cents(abs(t.repays_amount) if t.repays and t.repays_amount else -t.amount)
-        total_c += c
-        lines.append({"label": f"Back for {charge.merchant or charge.description}", "amount": _dollars(c)})
-    return {"amount_c": total_c, "lines": lines} if total_c else None
+        if t.amount < 0 and t.month == month:
+            charge = by_id.get(t.repays or getattr(t, "refund_of", None) or "")
+            if charge is not None and charge.month == last:
+                refunds_c += _cents(abs(t.repays_amount) if t.repays and t.repays_amount else -t.amount)
+        elif (t.amount > 0 and t.month == last and (t.post_date or "")[:7] == month
+              and t.post_date[:10] <= today.isoformat() and counts_as_spending(t)):
+            late_c += _cents(spend_amount(t))
+    total_c = _cents(leftover)
+    closed_c = total_c - refunds_c + late_c
+    if not (total_c or refunds_c or late_c):
+        return None
+    lines = [{"key": "leftover",
+              "label": f"{'Over' if closed_c < 0 else 'Left over'} in {name}",
+              "amount": _dollars(closed_c)}]
+    if refunds_c:
+        lines.append({"key": "refunds", "label": f"Refunds for {name}", "amount": _dollars(refunds_c)})
+    if late_c:
+        lines.append({"key": "late", "label": f"Late charges from {name}", "amount": _dollars(-late_c)})
+    return {"amount_c": total_c, "lines": lines}
 
 
 def saving_row(income_c: int, rate: float | None, moved_c: int) -> dict:
@@ -821,7 +833,7 @@ def compute(transactions: list[Transaction], today: date, *,
             entered_income: float = 0.0, told_income: float = 0.0,
             told_rent: float = 0.0, overridden: bool = False,
             debt_bills: dict | None = None, confirm: dict | None = None,
-            carry: dict | None = None, moved_to_savings: float | None = None,
+            leftover: float | None = None, moved_to_savings: float | None = None,
             plan: dict[str, float] | None = None, saving_rate: float = 0.0) -> dict:
     """Safe to spend this month and the four rows behind it.
 
@@ -829,9 +841,10 @@ def compute(transactions: list[Transaction], today: date, *,
     ones still to come join the bills, and what's been paid of them joins
     what's already spent (D1, D2). `confirm` is her income and bills check
     (`income_bills.load`, THL-127): confirmed pay drives what comes in, and
-    the bills she ticked or added are the bills. `carry` overrides what
-    comes in from last month (`from_last_month`, decision 4): a row of its
-    own, so the rows still add up.
+    the bills she ticked or added are the bills. `leftover` is last month's
+    Leftover as the month picker has it; it comes in as From last month
+    (`from_last_month`, 2026-11-28), a row of its own, so the rows still add
+    up. A deficit there can open the month over.
     `moved_to_savings` is what she actually moved to savings this month
     (THL-230: transfers marked Saved, less any taken back out; chests fill
     from her Anchor, not from the month), worked out here from the ledger
@@ -910,11 +923,10 @@ def compute(transactions: list[Transaction], today: date, *,
             rows.append({"key": "plan", "amount_c": held["amount_c"], "lines": held["lines"]})
 
     total_c = rows[0]["amount_c"] - sum(r["amount_c"] for r in rows[1:])
-    # From last month (decision 4): pay that came early for this month, and
-    # money back linked this month to last month's charges. Each counts here,
-    # where it can still be spent; last month is closed.
-    carried = from_last_month(transactions, today) if carry is None else carry
-    if carried and carried.get("amount_c"):
+    # From last month (2026-11-28): last month's Leftover, carried over,
+    # with the refunds and late charges inside it shown apart.
+    carried = from_last_month(transactions, today, leftover)
+    if carried:
         total_c += carried["amount_c"]
         rows.append({"key": "from_last_month", "amount_c": carried["amount_c"],
                      "lines": carried.get("lines") or []})

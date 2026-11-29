@@ -292,6 +292,11 @@ class TestTheEndpoint:
         monkeypatch.setattr(api, "_today_iso", lambda: TODAY.isoformat())
         with app.test_client() as c:
             body = c.get("/api/home").get_json()
+            months = {m["month"]: m for m in c.get("/api/transactions/months").get_json()["months"]}
         assert body["month"] == "2026-10"
-        assert body["safe_to_spend"]["amount"] == 642.18
+        # October's own sum is still 642.18; September's Leftover (the month
+        # picker's) carries in on top as From last month (2026-11-28).
+        rows = {r["key"]: r["amount"] for r in body["safe_to_spend"]["rows"]}
+        assert rows["from_last_month"] == months["2026-09"]["left"]
+        assert body["safe_to_spend"]["amount"] == pytest.approx(642.18 + rows["from_last_month"], abs=0.005)
         assert body["safe_to_spend"]["days_left"] == 23

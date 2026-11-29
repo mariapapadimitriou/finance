@@ -160,7 +160,13 @@ def test_this_months_left_in_the_picker_is_homes_left(demo):
     assert now["allowance"] is True and now["left"] == pytest.approx(want)
     past = [m for m in months if m["month"] != home["month"]]
     assert past and all(m["allowance"] is False for m in past)
-    assert all(m["left"] == pytest.approx(m["income"] - m["spent"] - m["saved"]) for m in past)
+    # A past month's Leftover adds up (2026-11-28): came in - spent - saved,
+    # plus what the month before left; the first month starts from nothing.
+    past.sort(key=lambda m: m["month"])
+    carry = 0.0
+    for m in past:
+        assert m["left"] == pytest.approx(m["income"] - m["spent"] - m["saved"] + carry, abs=0.011)
+        carry = m["left"]
 
 
 # ── P5: a person's money for part of a purchase ──────────────────────────
