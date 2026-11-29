@@ -1,0 +1,3950 @@
+{
+ "name": "trips_new_places_and_a_ride",
+ "about": "Made up. Everyday spending at home in Toronto, then a weekend of five restaurants and shops she'd never tried (no city from the bank) and a ride share and a transit fare the bank's old categories call Travel. She never left: not a trip.",
+ "today": "2026-11-15",
+ "accounts": {
+  "visa": {
+   "name": "Visa",
+   "type": "credit",
+   "subtype": "credit card",
+   "mask": "3003"
+  }
+ },
+ "transactions": [
+  {
+   "ref": "r1",
+   "account_id": "visa",
+   "date": "2026-03-20",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r2",
+   "account_id": "visa",
+   "date": "2026-03-21",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r3",
+   "account_id": "visa",
+   "date": "2026-03-22",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r4",
+   "account_id": "visa",
+   "date": "2026-03-23",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r5",
+   "account_id": "visa",
+   "date": "2026-03-24",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r6",
+   "account_id": "visa",
+   "date": "2026-03-25",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r7",
+   "account_id": "visa",
+   "date": "2026-03-26",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r8",
+   "account_id": "visa",
+   "date": "2026-03-27",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r9",
+   "account_id": "visa",
+   "date": "2026-03-28",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r10",
+   "account_id": "visa",
+   "date": "2026-03-29",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r11",
+   "account_id": "visa",
+   "date": "2026-03-30",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r12",
+   "account_id": "visa",
+   "date": "2026-03-31",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r13",
+   "account_id": "visa",
+   "date": "2026-04-01",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r14",
+   "account_id": "visa",
+   "date": "2026-04-02",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r15",
+   "account_id": "visa",
+   "date": "2026-04-03",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r16",
+   "account_id": "visa",
+   "date": "2026-04-04",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r17",
+   "account_id": "visa",
+   "date": "2026-04-05",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r18",
+   "account_id": "visa",
+   "date": "2026-04-06",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r19",
+   "account_id": "visa",
+   "date": "2026-04-07",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r20",
+   "account_id": "visa",
+   "date": "2026-04-08",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r21",
+   "account_id": "visa",
+   "date": "2026-04-09",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r22",
+   "account_id": "visa",
+   "date": "2026-04-10",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r23",
+   "account_id": "visa",
+   "date": "2026-04-11",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r24",
+   "account_id": "visa",
+   "date": "2026-04-12",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r25",
+   "account_id": "visa",
+   "date": "2026-04-13",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r26",
+   "account_id": "visa",
+   "date": "2026-04-14",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r27",
+   "account_id": "visa",
+   "date": "2026-04-15",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r28",
+   "account_id": "visa",
+   "date": "2026-04-16",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r29",
+   "account_id": "visa",
+   "date": "2026-04-17",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r30",
+   "account_id": "visa",
+   "date": "2026-04-18",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r31",
+   "account_id": "visa",
+   "date": "2026-04-19",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r32",
+   "account_id": "visa",
+   "date": "2026-04-20",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r33",
+   "account_id": "visa",
+   "date": "2026-04-21",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r34",
+   "account_id": "visa",
+   "date": "2026-04-22",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r35",
+   "account_id": "visa",
+   "date": "2026-04-23",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r36",
+   "account_id": "visa",
+   "date": "2026-04-24",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r37",
+   "account_id": "visa",
+   "date": "2026-04-25",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r38",
+   "account_id": "visa",
+   "date": "2026-04-26",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r39",
+   "account_id": "visa",
+   "date": "2026-04-27",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r40",
+   "account_id": "visa",
+   "date": "2026-04-28",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r41",
+   "account_id": "visa",
+   "date": "2026-04-29",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r42",
+   "account_id": "visa",
+   "date": "2026-04-30",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r43",
+   "account_id": "visa",
+   "date": "2026-05-01",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r44",
+   "account_id": "visa",
+   "date": "2026-05-02",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r45",
+   "account_id": "visa",
+   "date": "2026-05-03",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r46",
+   "account_id": "visa",
+   "date": "2026-05-04",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r47",
+   "account_id": "visa",
+   "date": "2026-05-05",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r48",
+   "account_id": "visa",
+   "date": "2026-05-06",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r49",
+   "account_id": "visa",
+   "date": "2026-05-07",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r50",
+   "account_id": "visa",
+   "date": "2026-05-08",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r51",
+   "account_id": "visa",
+   "date": "2026-05-09",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r52",
+   "account_id": "visa",
+   "date": "2026-05-10",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r53",
+   "account_id": "visa",
+   "date": "2026-05-11",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r54",
+   "account_id": "visa",
+   "date": "2026-05-12",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r55",
+   "account_id": "visa",
+   "date": "2026-05-13",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r56",
+   "account_id": "visa",
+   "date": "2026-05-14",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r57",
+   "account_id": "visa",
+   "date": "2026-05-15",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r58",
+   "account_id": "visa",
+   "date": "2026-05-16",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r59",
+   "account_id": "visa",
+   "date": "2026-05-17",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r60",
+   "account_id": "visa",
+   "date": "2026-05-18",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r61",
+   "account_id": "visa",
+   "date": "2026-05-19",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r62",
+   "account_id": "visa",
+   "date": "2026-05-20",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r63",
+   "account_id": "visa",
+   "date": "2026-05-21",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r64",
+   "account_id": "visa",
+   "date": "2026-05-22",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r65",
+   "account_id": "visa",
+   "date": "2026-05-23",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r66",
+   "account_id": "visa",
+   "date": "2026-05-24",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r67",
+   "account_id": "visa",
+   "date": "2026-05-25",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r68",
+   "account_id": "visa",
+   "date": "2026-05-26",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r69",
+   "account_id": "visa",
+   "date": "2026-05-27",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r70",
+   "account_id": "visa",
+   "date": "2026-05-28",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r71",
+   "account_id": "visa",
+   "date": "2026-05-29",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r72",
+   "account_id": "visa",
+   "date": "2026-05-30",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r73",
+   "account_id": "visa",
+   "date": "2026-05-31",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r74",
+   "account_id": "visa",
+   "date": "2026-06-01",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r75",
+   "account_id": "visa",
+   "date": "2026-06-02",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r76",
+   "account_id": "visa",
+   "date": "2026-06-03",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r77",
+   "account_id": "visa",
+   "date": "2026-06-04",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r78",
+   "account_id": "visa",
+   "date": "2026-06-05",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r79",
+   "account_id": "visa",
+   "date": "2026-06-06",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r80",
+   "account_id": "visa",
+   "date": "2026-06-07",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r81",
+   "account_id": "visa",
+   "date": "2026-06-08",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r82",
+   "account_id": "visa",
+   "date": "2026-06-09",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r83",
+   "account_id": "visa",
+   "date": "2026-06-10",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r84",
+   "account_id": "visa",
+   "date": "2026-06-11",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r85",
+   "account_id": "visa",
+   "date": "2026-06-12",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r86",
+   "account_id": "visa",
+   "date": "2026-06-13",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r87",
+   "account_id": "visa",
+   "date": "2026-06-14",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r88",
+   "account_id": "visa",
+   "date": "2026-06-15",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r89",
+   "account_id": "visa",
+   "date": "2026-06-16",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r90",
+   "account_id": "visa",
+   "date": "2026-06-17",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r91",
+   "account_id": "visa",
+   "date": "2026-06-18",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r92",
+   "account_id": "visa",
+   "date": "2026-06-19",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r93",
+   "account_id": "visa",
+   "date": "2026-06-20",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r94",
+   "account_id": "visa",
+   "date": "2026-06-21",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r95",
+   "account_id": "visa",
+   "date": "2026-06-22",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r96",
+   "account_id": "visa",
+   "date": "2026-06-23",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r97",
+   "account_id": "visa",
+   "date": "2026-06-24",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r98",
+   "account_id": "visa",
+   "date": "2026-06-25",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r99",
+   "account_id": "visa",
+   "date": "2026-06-26",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r100",
+   "account_id": "visa",
+   "date": "2026-06-27",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r101",
+   "account_id": "visa",
+   "date": "2026-06-28",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r102",
+   "account_id": "visa",
+   "date": "2026-06-29",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r103",
+   "account_id": "visa",
+   "date": "2026-06-30",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r104",
+   "account_id": "visa",
+   "date": "2026-07-01",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r105",
+   "account_id": "visa",
+   "date": "2026-07-02",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r106",
+   "account_id": "visa",
+   "date": "2026-07-03",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r107",
+   "account_id": "visa",
+   "date": "2026-07-04",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r108",
+   "account_id": "visa",
+   "date": "2026-07-05",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r109",
+   "account_id": "visa",
+   "date": "2026-07-06",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r110",
+   "account_id": "visa",
+   "date": "2026-07-07",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r111",
+   "account_id": "visa",
+   "date": "2026-07-08",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r112",
+   "account_id": "visa",
+   "date": "2026-07-09",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r113",
+   "account_id": "visa",
+   "date": "2026-07-10",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r114",
+   "account_id": "visa",
+   "date": "2026-07-11",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r115",
+   "account_id": "visa",
+   "date": "2026-07-12",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r116",
+   "account_id": "visa",
+   "date": "2026-07-13",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r117",
+   "account_id": "visa",
+   "date": "2026-07-14",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r118",
+   "account_id": "visa",
+   "date": "2026-07-15",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r119",
+   "account_id": "visa",
+   "date": "2026-07-16",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r120",
+   "account_id": "visa",
+   "date": "2026-07-17",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r121",
+   "account_id": "visa",
+   "date": "2026-07-18",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r122",
+   "account_id": "visa",
+   "date": "2026-07-19",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r123",
+   "account_id": "visa",
+   "date": "2026-07-20",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r124",
+   "account_id": "visa",
+   "date": "2026-07-21",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r125",
+   "account_id": "visa",
+   "date": "2026-07-22",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r126",
+   "account_id": "visa",
+   "date": "2026-07-23",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r127",
+   "account_id": "visa",
+   "date": "2026-07-24",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r128",
+   "account_id": "visa",
+   "date": "2026-07-25",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r129",
+   "account_id": "visa",
+   "date": "2026-07-26",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r130",
+   "account_id": "visa",
+   "date": "2026-07-27",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r131",
+   "account_id": "visa",
+   "date": "2026-07-28",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r132",
+   "account_id": "visa",
+   "date": "2026-07-29",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r133",
+   "account_id": "visa",
+   "date": "2026-07-30",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r134",
+   "account_id": "visa",
+   "date": "2026-07-31",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r135",
+   "account_id": "visa",
+   "date": "2026-08-01",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r136",
+   "account_id": "visa",
+   "date": "2026-08-02",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r137",
+   "account_id": "visa",
+   "date": "2026-08-03",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r138",
+   "account_id": "visa",
+   "date": "2026-08-04",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r139",
+   "account_id": "visa",
+   "date": "2026-08-05",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r140",
+   "account_id": "visa",
+   "date": "2026-08-06",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r141",
+   "account_id": "visa",
+   "date": "2026-08-07",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r142",
+   "account_id": "visa",
+   "date": "2026-08-08",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r143",
+   "account_id": "visa",
+   "date": "2026-08-09",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r144",
+   "account_id": "visa",
+   "date": "2026-08-10",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r145",
+   "account_id": "visa",
+   "date": "2026-08-11",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r146",
+   "account_id": "visa",
+   "date": "2026-08-12",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r147",
+   "account_id": "visa",
+   "date": "2026-08-13",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r148",
+   "account_id": "visa",
+   "date": "2026-08-14",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r149",
+   "account_id": "visa",
+   "date": "2026-08-15",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r150",
+   "account_id": "visa",
+   "date": "2026-08-16",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r151",
+   "account_id": "visa",
+   "date": "2026-08-17",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r152",
+   "account_id": "visa",
+   "date": "2026-08-18",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r153",
+   "account_id": "visa",
+   "date": "2026-08-19",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r154",
+   "account_id": "visa",
+   "date": "2026-08-20",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r155",
+   "account_id": "visa",
+   "date": "2026-08-21",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r156",
+   "account_id": "visa",
+   "date": "2026-08-22",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r157",
+   "account_id": "visa",
+   "date": "2026-08-23",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r158",
+   "account_id": "visa",
+   "date": "2026-08-24",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r159",
+   "account_id": "visa",
+   "date": "2026-08-25",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r160",
+   "account_id": "visa",
+   "date": "2026-08-26",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r161",
+   "account_id": "visa",
+   "date": "2026-08-27",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r162",
+   "account_id": "visa",
+   "date": "2026-08-28",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r163",
+   "account_id": "visa",
+   "date": "2026-08-29",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r164",
+   "account_id": "visa",
+   "date": "2026-08-30",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r165",
+   "account_id": "visa",
+   "date": "2026-08-31",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r166",
+   "account_id": "visa",
+   "date": "2026-09-01",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r167",
+   "account_id": "visa",
+   "date": "2026-09-02",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r168",
+   "account_id": "visa",
+   "date": "2026-09-03",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r169",
+   "account_id": "visa",
+   "date": "2026-09-04",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r170",
+   "account_id": "visa",
+   "date": "2026-09-05",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r171",
+   "account_id": "visa",
+   "date": "2026-09-06",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r172",
+   "account_id": "visa",
+   "date": "2026-09-07",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r173",
+   "account_id": "visa",
+   "date": "2026-09-08",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r174",
+   "account_id": "visa",
+   "date": "2026-09-09",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r175",
+   "account_id": "visa",
+   "date": "2026-09-10",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r176",
+   "account_id": "visa",
+   "date": "2026-09-11",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r177",
+   "account_id": "visa",
+   "date": "2026-09-12",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r178",
+   "account_id": "visa",
+   "date": "2026-09-13",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r179",
+   "account_id": "visa",
+   "date": "2026-09-14",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r180",
+   "account_id": "visa",
+   "date": "2026-09-15",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r181",
+   "account_id": "visa",
+   "date": "2026-09-16",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r182",
+   "account_id": "visa",
+   "date": "2026-09-17",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r183",
+   "account_id": "visa",
+   "date": "2026-09-18",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r184",
+   "account_id": "visa",
+   "date": "2026-09-19",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r185",
+   "account_id": "visa",
+   "date": "2026-09-20",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r186",
+   "account_id": "visa",
+   "date": "2026-09-21",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r187",
+   "account_id": "visa",
+   "date": "2026-09-22",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r188",
+   "account_id": "visa",
+   "date": "2026-09-23",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r189",
+   "account_id": "visa",
+   "date": "2026-09-24",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r190",
+   "account_id": "visa",
+   "date": "2026-09-25",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r191",
+   "account_id": "visa",
+   "date": "2026-09-26",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r192",
+   "account_id": "visa",
+   "date": "2026-09-27",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r193",
+   "account_id": "visa",
+   "date": "2026-09-28",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r194",
+   "account_id": "visa",
+   "date": "2026-09-29",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r195",
+   "account_id": "visa",
+   "date": "2026-09-30",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r196",
+   "account_id": "visa",
+   "date": "2026-10-01",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r197",
+   "account_id": "visa",
+   "date": "2026-10-02",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r198",
+   "account_id": "visa",
+   "date": "2026-10-03",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r199",
+   "account_id": "visa",
+   "date": "2026-10-04",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r200",
+   "account_id": "visa",
+   "date": "2026-10-05",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r201",
+   "account_id": "visa",
+   "date": "2026-10-06",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r202",
+   "account_id": "visa",
+   "date": "2026-10-07",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r203",
+   "account_id": "visa",
+   "date": "2026-10-08",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r204",
+   "account_id": "visa",
+   "date": "2026-10-09",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r205",
+   "account_id": "visa",
+   "date": "2026-10-10",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r206",
+   "account_id": "visa",
+   "date": "2026-10-11",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r207",
+   "account_id": "visa",
+   "date": "2026-10-12",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r208",
+   "account_id": "visa",
+   "date": "2026-10-13",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r209",
+   "account_id": "visa",
+   "date": "2026-10-14",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r210",
+   "account_id": "visa",
+   "date": "2026-10-15",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r211",
+   "account_id": "visa",
+   "date": "2026-10-16",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r212",
+   "account_id": "visa",
+   "date": "2026-10-17",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r213",
+   "account_id": "visa",
+   "date": "2026-10-18",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r214",
+   "account_id": "visa",
+   "date": "2026-10-19",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r215",
+   "account_id": "visa",
+   "date": "2026-10-20",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r216",
+   "account_id": "visa",
+   "date": "2026-10-21",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r217",
+   "account_id": "visa",
+   "date": "2026-10-22",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r218",
+   "account_id": "visa",
+   "date": "2026-10-23",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r219",
+   "account_id": "visa",
+   "date": "2026-10-24",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r220",
+   "account_id": "visa",
+   "date": "2026-10-25",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r221",
+   "account_id": "visa",
+   "date": "2026-10-26",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r222",
+   "account_id": "visa",
+   "date": "2026-10-27",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r223",
+   "account_id": "visa",
+   "date": "2026-10-28",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r224",
+   "account_id": "visa",
+   "date": "2026-10-29",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r225",
+   "account_id": "visa",
+   "date": "2026-10-30",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r226",
+   "account_id": "visa",
+   "date": "2026-10-31",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r227",
+   "account_id": "visa",
+   "date": "2026-11-01",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r228",
+   "account_id": "visa",
+   "date": "2026-11-02",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r229",
+   "account_id": "visa",
+   "date": "2026-11-03",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r230",
+   "account_id": "visa",
+   "date": "2026-11-04",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r231",
+   "account_id": "visa",
+   "date": "2026-11-05",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r232",
+   "account_id": "visa",
+   "date": "2026-11-06",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 6.0,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r233",
+   "account_id": "visa",
+   "date": "2026-11-07",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 24.8,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r234",
+   "account_id": "visa",
+   "date": "2026-11-08",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 22.45,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r235",
+   "account_id": "visa",
+   "date": "2026-11-09",
+   "name": "BEAN CAFE",
+   "merchant_name": "Bean Cafe",
+   "amount": 20.1,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r236",
+   "account_id": "visa",
+   "date": "2026-11-10",
+   "name": "NOODLE BAR",
+   "merchant_name": "Noodle Bar",
+   "amount": 17.75,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r237",
+   "account_id": "visa",
+   "date": "2026-11-11",
+   "name": "CORNER GROCER",
+   "merchant_name": "Corner Grocer",
+   "amount": 15.4,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r238",
+   "account_id": "visa",
+   "date": "2026-11-12",
+   "name": "PHARMA PLUS",
+   "merchant_name": "Pharma Plus",
+   "amount": 13.05,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r239",
+   "account_id": "visa",
+   "date": "2026-11-13",
+   "name": "LUNCH SPOT",
+   "merchant_name": "Lunch Spot",
+   "amount": 10.7,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r240",
+   "account_id": "visa",
+   "date": "2026-11-14",
+   "name": "METRO MARKET",
+   "merchant_name": "Metro Market",
+   "amount": 8.35,
+   "payment_channel": "in store",
+   "location": {
+    "city": "Toronto"
+   },
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r241",
+   "account_id": "visa",
+   "date": "2026-10-06",
+   "name": "SUNNY SIDE TACOS",
+   "merchant_name": "Sunny Side Tacos",
+   "amount": 14.0,
+   "payment_channel": "in store",
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r242",
+   "account_id": "visa",
+   "date": "2026-10-06",
+   "name": "HARBOUR RAMEN",
+   "merchant_name": "Harbour Ramen",
+   "amount": 17.0,
+   "payment_channel": "in store",
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r243",
+   "account_id": "visa",
+   "date": "2026-10-07",
+   "name": "LITTLE BOOK NOOK",
+   "merchant_name": "Little Book Nook",
+   "amount": 20.0,
+   "payment_channel": "in store",
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r244",
+   "account_id": "visa",
+   "date": "2026-10-07",
+   "name": "GREEN LEAF SALADS",
+   "merchant_name": "Green Leaf Salads",
+   "amount": 23.0,
+   "payment_channel": "in store",
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r245",
+   "account_id": "visa",
+   "date": "2026-10-08",
+   "name": "PIER SIX GELATO",
+   "merchant_name": "Pier Six Gelato",
+   "amount": 26.0,
+   "payment_channel": "in store",
+   "personal_finance_category": {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT"
+   }
+  },
+  {
+   "ref": "r246",
+   "account_id": "visa",
+   "date": "2026-10-05",
+   "name": "QUICKRIDE TRIP",
+   "merchant_name": "Quickride Trip",
+   "amount": 18.4,
+   "payment_channel": "online",
+   "category": [
+    "Travel",
+    "Taxi"
+   ]
+  },
+  {
+   "ref": "r247",
+   "account_id": "visa",
+   "date": "2026-10-07",
+   "name": "CITY TRANSIT FARE",
+   "merchant_name": "City Transit Fare",
+   "amount": 3.35,
+   "payment_channel": "in store",
+   "category": [
+    "Travel",
+    "Public Transportation Services"
+   ]
+  }
+ ],
+ "exhaustive": [
+  "trips"
+ ],
+ "labels": []
+}

@@ -1188,6 +1188,31 @@ final class PersonJourneysUITests: XCTestCase {
         step("TR-20 past trip")
     }
 
+    /// 2026-11-28 (run_journeys.py's seed_home_trip): Home's "Were you away …?"
+    /// opens its trip card (the tap did nothing on her iPhone), and Skip there
+    /// takes it off Home for good.
+    func testHomeTripOpensItsCard() {
+        launch("light")
+        let row = anyButton(containing: "Were you")
+        if !row.waitForExistence(timeout: 10) { _ = scrollToFind(row) }
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "No trip in For you")
+        step("for you trip")
+        tap(row, "the trip in For you")
+        let card = app.descendants(matching: .any)["quick-sort-trip"]
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "The trip didn't open")
+        step("TR-01 its card")
+        tap(button("Skip"), "Skip")
+        step("skipped", settle: 2)
+        if !app.tabBars.buttons["Home"].isHittable {
+            let close = button("Done").exists ? button("Done") : button("Close")
+            if close.waitForExistence(timeout: 5) { close.tap() }
+        }
+        XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 10), "Quick sort didn't close")
+        sleep(2)
+        XCTAssertFalse(anyButton(containing: "Were you").exists, "The skipped trip is still on Home")
+        step("home without it")
+    }
+
     /// Home in light and dark, with the tree, to learn the screen.
     func testLookAtHome() {
         for scheme in ["light", "dark"] {
