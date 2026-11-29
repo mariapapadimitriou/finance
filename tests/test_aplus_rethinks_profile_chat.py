@@ -94,17 +94,12 @@ def test_pay_bills_keeps_found_pay_yes_no():
     assert "shownRows" not in money
 
 
-# G7-Tell-r: after the first card, "Out with friends Saturday · 2 of 7".
+# PR-03 (PR-Chat, 2026-11-28) replaces G7-Tell-r's progress line: her bubble
+# stays over every card and the count is in the Quick sort card's overline.
 
-def test_tell_progress_replaces_her_sentence_after_first_card():
+def test_tell_keeps_her_bubble_and_the_count_on_every_card():
     cards = src("Chat/ChatCards.swift")
-    assert "if deck.showsProgress {" in cards
-    assert "ChatDeckProgress(title: deck.progressTitle, done: deck.index, total: deck.progressTotal)" in cards
+    assert "ChatDeckProgress" not in cards and "showsProgress" not in cards
+    assert "if let said = deck.said, !said.isEmpty { ChatYou(text: said) }" in cards
     core = src("Chat/ChatCore.swift")
-    assert "showsProgress ? nil : counter" in core
-    shows = between(core, "var showsProgress: Bool", "\n    }\n")
-    assert "index > 0" in shows and "case .sort? = current" in shows
-    parts = src("Chat/ChatParts.swift")
-    prog = between(parts, "struct ChatDeckProgress", "\n}\n")
-    assert '"\\(done + 1) of \\(total)"' in prog
-    assert "APlus.streakFrom" in prog and "APlus.trackSoft" in prog
+    assert "case .sort?: return ChatWords.guessOver(choice: choice, counter)" in core

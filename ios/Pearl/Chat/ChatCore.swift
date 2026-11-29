@@ -28,16 +28,12 @@ import os
 
 // MARK: - What the server says (finance/chat.py)
 
-/// GET /api/chat: PB-01's "has a suggestion", and what the model may name.
+/// GET /api/chat: what the model may name. Nothing Pearl found: the Pearl
+/// tab only answers (PR-Chat, 2026-11-28).
 struct ChatStart: Decodable {
-    let suggest: Bool
     let categories: [String]
     let people: [String]
     let today: String
-    /// The trip and pattern cards waiting (GET /api/chat/asks's), in the
-    /// same reply so opening the chat is one trip to the server (2026-11-15).
-    /// Nil from a server before that.
-    let asks: ChatAsks?
     /// Ask Pearl (THL-308): "on", "off" or "unasked" (PC-24 asks first).
     let ask: String?
     /// PC-21's Try asking card: four questions, each sent with one tap.
@@ -162,20 +158,6 @@ struct SubscriptionsAnswer: Decodable {
         monthly = (try? c.decode(Double.self, forKey: .monthly)) ?? 0
         rows = (try? c.decodeIfPresent([Lenient<BriefTransaction>].self, forKey: .rows))?.compactMap { $0.value } ?? []
         line = (try? c.decode(String.self, forKey: .line)) ?? ""
-    }
-}
-
-/// GET /api/chat/asks: the trip and pattern cards Quick sort has too.
-struct ChatAsks: Decodable {
-    let patterns: [PatternAsk]
-    let trips: [TripAsk]
-
-    enum CodingKeys: String, CodingKey { case patterns, trips }
-
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        patterns = (try? c.decodeIfPresent([Lenient<PatternAsk>].self, forKey: .patterns))?.compactMap { $0.value } ?? []
-        trips = (try? c.decodeIfPresent([Lenient<TripAsk>].self, forKey: .trips))?.compactMap { $0.value } ?? []
     }
 }
 
@@ -378,18 +360,12 @@ struct ChatAskOff: Error {}
 indirect enum ProposedAction: Identifiable, Hashable {
     /// PC-05 / PC-06: one transaction, sorted the way she said.
     case sort(SortProposal)
-    /// PC-08: one card for the whole trip.
-    case trip(TripAsk)
-    /// PC-09: one card for the whole pattern.
-    case pattern(PatternAsk)
     /// PC-12: a plan for one category.
     case plan(PlanProposal)
 
     var id: String {
         switch self {
         case .sort(let s): return s.id
-        case .trip(let t): return "trip:" + t.id
-        case .pattern(let p): return "pattern:" + p.id
         case .plan(let p): return "plan:" + (p.category ?? "")
         }
     }
@@ -472,8 +448,6 @@ struct ChatReader {
 
     func subscriptions() async throws -> SubscriptionsAnswer { try await cached("api/chat/subscriptions", nil) }
 
-    func asks() async throws -> ChatAsks { try await cached("api/chat/asks", nil) }
-
     func plan(_ text: String, category: String? = nil) async throws -> PlanProposal {
         var body: [String: Any] = ["text": text]
         if let category = category { body["category"] = category }
@@ -486,8 +460,6 @@ struct ChatFindings {
     var tell: TellReply?
     var spending: SpendingAnswer?
     var subscriptions: SubscriptionsAnswer?
-    var trips: [TripAsk]?
-    var patterns: [PatternAsk]?
     var plan: PlanProposal?
     /// Ask Pearl's answers (PC-26).
     var month: MonthFact?
@@ -496,7 +468,7 @@ struct ChatFindings {
     var cards: CardsFact?
 
     var isEmpty: Bool {
-        tell == nil && spending == nil && subscriptions == nil && trips == nil && patterns == nil && plan == nil
+        tell == nil && spending == nil && subscriptions == nil && plan == nil
             && !hasFacts
     }
 
@@ -506,13 +478,12 @@ struct ChatFindings {
     /// What ChatEngine.show makes cards or a plan of (PC-05 to PC-10, PC-12).
     var showsCards: Bool {
         if tell != nil { return true }
-        if !(patterns ?? []).isEmpty || !(trips ?? []).isEmpty { return true }
         if let p = plan, !p.nothing { return true }
         return false
     }
 
     /// What ChatEngine.show answers in words (PC-04), the model's or the server's.
-    var answers: Bool { !showsCards && (spending != nil || subscriptions != nil || trips != nil || hasFacts) }
+    var answers: Bool { !showsCards && (spending != nil || subscriptions != nil || hasFacts) }
 }
 
 /// The model's tools, and everything they can touch: a reader, and the
@@ -522,21 +493,17 @@ actor ChatTools {
     /// PC-12 is on with Your plan (Features.chatPlans).
     nonisolated let allowsPlans: Bool
     private(set) var found = ChatFindings()
-    /// The trip and pattern cards, read once when the chat opened (2026-11-15):
-    /// asking again is another trip to the server for the same answer.
-    private var asks: ChatAsks?
     /// What the tools have found so far, as each one returns, so the chat
     /// can show cards before the model has finished its sentence.
     private let onFound: (@Sendable (ChatFindings) -> Void)?
     /// PC-23: the thinking step, naming the tool that's running.
     private let onStep: (@Sendable (String) -> Void)?
 
-    init(reader: ChatReader, allowsPlans: Bool, asks: ChatAsks? = nil,
+    init(reader: ChatReader, allowsPlans: Bool,
          onFound: (@Sendable (ChatFindings) -> Void)? = nil,
          onStep: (@Sendable (String) -> Void)? = nil) {
         self.reader = reader
         self.allowsPlans = allowsPlans
-        self.asks = asks
         self.onFound = onFound
         self.onStep = onStep
     }
@@ -560,11 +527,6 @@ actor ChatTools {
         case "subscriptions": found.subscriptions = try? d.decode(SubscriptionsAnswer.self, from: data)
         case "tell": found.tell = try? d.decode(TellReply.self, from: data)
         case "plan": found.plan = allowsPlans ? try? d.decode(PlanProposal.self, from: data) : nil
-        case "asks":
-            if let a = try? d.decode(ChatAsks.self, from: data) {
-                found.trips = a.trips
-                found.patterns = a.patterns
-            }
         default: return
         }
         onFound?(found)
@@ -597,33 +559,12 @@ actor ChatTools {
         return answer
     }
 
-    func trips() async throws -> [TripAsk] {
-        let asks = try await cachedAsks()
-        found.trips = asks.trips
-        onFound?(found)
-        return asks.trips
-    }
-
-    func patterns() async throws -> [PatternAsk] {
-        let asks = try await cachedAsks()
-        found.patterns = asks.patterns
-        onFound?(found)
-        return asks.patterns
-    }
-
     func plan(_ text: String, category: String? = nil) async throws -> PlanProposal? {
         guard allowsPlans else { return nil }
         let p = try await ChatLog.time("tool plan") { try await reader.plan(text, category: category) }
         found.plan = p
         onFound?(found)
         return p
-    }
-
-    private func cachedAsks() async throws -> ChatAsks {
-        if let asks = asks { return asks }
-        let fresh = try await ChatLog.time("tool asks") { try await reader.asks() }
-        asks = fresh
-        return fresh
     }
 }
 
@@ -656,7 +597,7 @@ enum ChatLog {
 
 /// The starter she tapped (PC-03), so her next words are read that way.
 enum ChatMode: String {
-    case tell, ask, subscriptions, trips
+    case tell, ask, subscriptions
 }
 
 /// What the model says back: a short answer in its own words, and her words
@@ -757,14 +698,13 @@ struct CloudBrain: PearlBrain {
 /// Tell Pearl what you did, and the fallback when Ask Pearl's server can't
 /// answer at all.
 struct ScriptedBrain: PearlBrain {
-    enum Route: Equatable { case tell, spending, subscriptions, trips, plan }
+    enum Route: Equatable { case tell, spending, subscriptions, plan }
 
     func respond(to text: String, mode: ChatMode?, tools: ChatTools) async throws -> BrainReply {
         switch Self.route(text, mode, plans: tools.allowsPlans) {
         case .tell: _ = try await tools.tell(text)
         case .spending: _ = try await tools.spending(text)
         case .subscriptions: _ = try await tools.subscriptions()
-        case .trips: _ = try await tools.trips()
         case .plan: _ = try await tools.plan(text)
         }
         return BrainReply()
@@ -775,14 +715,12 @@ struct ScriptedBrain: PearlBrain {
         case .tell?: return .tell
         case .ask?: return .spending
         case .subscriptions?: return .subscriptions
-        case .trips?: return .trips
         case nil: break
         }
         let words = " " + text.lowercased().replacingOccurrences(of: "?", with: " ?") + " "
         func has(_ any: [String]) -> Bool { any.contains { words.contains($0) } }
         if plans && has([" plan ", " plan.", " budget"]) { return .plan }
         if has(["subscription"]) { return .subscriptions }
-        if has([" trip", " travel", " vacation", " holiday"]) { return .trips }
         if has([" how much", " what did i spend", " spent ", " spend ", " spending", " ?", " plan ", " budget"]) {
             return .spending
         }
@@ -808,33 +746,28 @@ protocol ChatWriting {
 }
 
 /// G7-Confirm (NEW, approved 2026-11-18): Undo on the ink toast after Set it
-/// or a trip made in the chat. A tap on the toast's Undo, nothing else.
+/// in the chat. A tap on the toast's Undo, nothing else.
 enum ChatUndo: Hashable {
     /// Your plan's row back as it was: its old amount, or no row.
     case plan(category: String, was: Double?)
-    /// The trip she just made goes; its dates aren't marked as asked about
-    /// (DELETE /api/trips/<id>?undo=1, as TR-02c's Undo).
-    case trip(id: String, name: String)
 
-    /// The toast's words: "Dining out plan set", "Trip to Montréal made".
+    /// The toast's words: "Dining out plan set".
     var toast: String {
         switch self {
         case .plan(let category, _): return "\(category) plan set"
-        case .trip(_, let name): return "\(name) made"
         }
     }
 }
 
 /// What she decided on a card.
 enum Decision {
-    /// Yes (PC-05, PC-08, PC-09) or Set it (PC-12).
+    /// Yes (PC-05) or Set it (PC-12).
     case yes(ProposedAction)
     /// Yes on a card she changed on its page or in Who was it with? (PC-06):
     /// a split or another answer held for this Yes, sent the way that page
     /// sends it.
     case held(SortProposal, label: String, send: () async throws -> Void)
-    /// Skip, or Not now. A told guess or a plan: no request at all. A trip
-    /// or a pattern: its Skip, as in Quick sort.
+    /// Skip, or Not now: no request at all.
     case skip(ProposedAction)
 }
 
@@ -843,10 +776,6 @@ enum Performed: Equatable {
     case nothing
     case sorted
     case skipped
-    /// "Done. Trip to Montréal made.", its dates ("Mar 4–9"), its total and place.
-    case trip(id: String, name: String, dates: String, total: String, place: String)
-    /// "Done. Ana’s deposits rule made."
-    case pattern(title: String)
     /// "Done. Dining out plan set to $220 a month."
     case plan(category: String, amount: Double)
 }
@@ -868,17 +797,6 @@ struct ChatExecutor {
         case .held(_, _, let send):
             try await send()
             return .sorted
-        case .yes(.trip(let t)):
-            struct Made: Decodable { let trip: Trip? }
-            let made: Made = try await writer.post("api/trips/asks/\(t.id)/yes", [:])
-            let name = made.trip?.name ?? t.name ?? "Trip"
-            let dates = made.trip.map { Format.span($0.start, $0.end) } ?? Format.span(t.start, t.end)
-            return .trip(id: made.trip?.id ?? t.id, name: name.isEmpty ? "Trip" : name, dates: dates,
-                         total: (made.trip?.totals ?? t.totals).shown,
-                         place: made.trip?.place ?? t.place ?? name)
-        case .yes(.pattern(let p)):
-            let _: ChatOK = try await writer.post("api/pattern-sort/asks/\(p.id)/yes", ["how": "pc09"])
-            return .pattern(title: p.title)
         case .yes(.plan(let p)):
             // Your plan's row, marked as set in Pearl chat. With the plan in
             // use, this tap is the confirm and the Allowance follows at once.
@@ -887,12 +805,6 @@ struct ChatExecutor {
             return .plan(category: category, amount: amount)
         case .skip(.sort), .skip(.plan):
             // PC-07: skipped ones stay in Needs a look; Not now changes nothing.
-            return .skipped
-        case .skip(.trip(let t)):
-            let _: ChatOK = try await writer.post("api/trips/asks/\(t.id)/skip", [:])
-            return .skipped
-        case .skip(.pattern(let p)):
-            let _: ChatOK = try await writer.post("api/pattern-sort/asks/\(p.id)/skip", [:])
             return .skipped
         }
     }
@@ -904,8 +816,6 @@ struct ChatExecutor {
             let _: ChatOK = try await writer.put("api/your-plan/rows/\(category)", ["amount": was])
         case .plan(let category, nil):
             let _: ChatOK = try await writer.delete("api/your-plan/rows/\(category)", query: [:])
-        case .trip(let id, _):
-            let _: ChatOK = try await writer.delete("api/trips/\(id)", query: ["undo": "1"])
         }
     }
 
@@ -958,35 +868,17 @@ enum ChatWords {
     /// model's reply; A+ shows her words in her own bubble instead).
     static func echo(_ said: String) -> String { "You said \u{201C}\(said)\u{201D}." }
 
-    /// PC-05's line over the first card: "A guess for 7 of the 9 from the
-    /// weekend." The server's words, ending with a full stop.
-    static func lead(_ line: String) -> String {
-        let t = line.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let last = t.last, !".?!".contains(last) else { return t }
-        return t + "."
-    }
-
     /// PC-06's pill: "Maybe split with Jo and Sam?".
     static func maybeSplit(_ names: [String]) -> String { "Maybe split with \(Format.andList(names))?" }
 
-    /// PC-05's overline: "Pearl’s guess · 1 of 7", "Your choice · 2 of 7".
-    /// After the first card the count moves to the progress line over the
-    /// cards (G7-Tell-r), so the overline is just "Pearl’s guess".
-    static func guessOver(choice: Bool, _ counter: String?) -> String {
-        let head = choice ? "Your choice" : "Pearl\u{2019}s guess"
-        guard let counter = counter else { return head }
-        return head + " \u{00B7} " + counter
+    /// PC-05, PR-03: the overline on every card, "Pearl’s guess · 1 of 7",
+    /// "Your choice · 2 of 7".
+    static func guessOver(choice: Bool, _ counter: String) -> String {
+        (choice ? "Your choice" : "Pearl\u{2019}s guess") + " \u{00B7} " + counter
     }
 
-    /// G7-Tell-r: her words cut to their first part, for the small line that
-    /// replaces her bubble after the first card: "Out with friends Saturday,
-    /// brunch with Jo and Sam, Uber home" → "Out with friends Saturday".
-    static func shortSaid(_ said: String) -> String {
-        let t = said.trimmingCharacters(in: .whitespacesAndNewlines)
-        let first = t.split(whereSeparator: { ",;.!?\n".contains($0) }).first
-            .map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
-        return first.isEmpty ? t : first
-    }
+    /// PR-03: the Quick sort card's reason line, for a guess from her words.
+    static let fromWhatYouSaid = "From what you said."
 
     /// PC-07 (G7-TellMore): "Sorted 7. 2 left for later."
     static func sortedTitle(sorted: Int, left: Int) -> String {
@@ -999,13 +891,9 @@ enum ChatWords {
         left > 0 ? "\(left) back in Needs a look" : nil
     }
 
-    static func seeThe(_ left: Int) -> String { "See the \(left)" }
 
-    /// PC-08's overline (G7-TellMore): "A trip? · one card for all 23".
-    static func tripOver(_ t: TripAsk) -> String { "A trip? \u{00B7} one card for all \(t.count)" }
-
-    /// The trip question (approved 2026-11-18): "Were you in Montréal?",
-    /// never "A trip?". Without a place: "Was this a trip?".
+    /// Quick sort's trip question (approved 2026-11-18): "Were you in
+    /// Montréal?", never "A trip?". Without a place: "Was this a trip?".
     static func tripQuestion(_ t: TripAsk) -> String {
         guard let place = t.place?.trimmingCharacters(in: .whitespaces), !place.isEmpty else {
             return "Was this a trip?"
@@ -1013,22 +901,13 @@ enum ChatWords {
         return "Were you in \(place)?"
     }
 
-    /// Under the question: "A flight, a hotel, 5 days away." The place is
-    /// in the question, so not again here.
+    /// Under it: "A flight, a hotel, 5 days away." The place is in the
+    /// question, so not again here.
     static func tripAway(_ t: TripAsk) -> String {
         let lead = [t.flight == true ? "a flight" : nil, t.hotel == true ? "a hotel" : nil].compactMap { $0 }
         let stay = "\(t.days) day\(t.days == 1 ? "" : "s") away"
         let text = lead.isEmpty ? stay : lead.joined(separator: ", ") + ", " + stay
         return text.prefix(1).uppercased() + text.dropFirst() + "."
-    }
-
-    /// PC-09's overline: "A pattern · once for all of them".
-    static let patternOver = "A pattern \u{00B7} once for all of them"
-
-    /// PC-09 under the question: "Your last 5 at Farm Boy were Groceries.",
-    /// "Your last 8 were Ana’s share."
-    static func patternSub(_ p: PatternAsk) -> String {
-        p.isJoint ? "Your last \(p.count) were \(p.label)." : "Your last \(p.count) at \(p.name) were \(p.label)."
     }
 
     /// PC-12.
@@ -1057,52 +936,32 @@ enum ChatWords {
 
     static func planSet(_ day: String) -> String { "Set \(Format.short(day))" }
 
-    static func tripDone(_ name: String) -> String { "Done. \(name) made." }
-    static func patternDone(_ title: String) -> String { "Done. \(title) rule made." }
-
-    /// G7-Confirm under a trip made: where it lives.
-    static let tripLives = "Change or remove it in Cash flow, or ask Pearl."
-
-    /// "Was this a trip?" with none to ask about (engBOT's words; no frame).
-    static let noTrip = "Pearl didn\u{2019}t spot a trip."
 }
 
 // MARK: - The chat
 
 /// Where a confirmation now lives (PC-13's link).
 enum DoneLink: Hashable {
-    case trip(String)
-    case rules
     case plan
 }
 
 /// PC-13 (G7-Confirm): "Done. …", a card saying what was made, and the way
-/// there. A trip's card is its row (face, name, dates, total); a plan's or a
-/// rule's has its symbol and a link under it.
+/// there: the plan's symbol and a link under it.
 struct DoneNote: Hashable, Identifiable {
-    enum Kind: Hashable { case plan, trip, rule }
-
     let line: String
-    let kind: Kind
     let title: String
-    /// "Set Nov 18", "Mar 4–9".
+    /// "Set Nov 18".
     let sub: String?
-    /// A trip's total ("$1,284.60").
-    var amount: String? = nil
-    /// A trip's place, for its face ("MO").
-    var face: String? = nil
     let link: DoneLink?
-    /// Under a plan's or rule's card: "See it in Your plan".
+    /// Under the card: "See it in Your plan".
     let linkLabel: String?
-    /// Under a trip's card: "Change or remove it in Cash flow, or ask Pearl."
-    var note: String? = nil
     /// What the toast's Undo takes back.
     var undo: ChatUndo? = nil
     var id: String { line }
 }
 
-/// A run of cards, one at a time (PC-05, PC-06, PC-08, PC-09). Never grouped,
-/// no Yes to all.
+/// A run of cards, one at a time (PC-05, PC-06; PR-03: the Quick sort card).
+/// Never grouped, no Yes to all.
 struct Deck {
     let cards: [ProposedAction]
     var index = 0
@@ -1123,36 +982,13 @@ struct Deck {
     /// PC-05's count in the overline: "1 of 7", "2 of 7".
     var counter: String { "\(index + 1) of \(sorts)" }
 
-    /// The card's overline: "Pearl’s guess · 1 of 7", "A trip? · one card for
-    /// all 23", "A pattern · once for all of them". A guess she changed
-    /// says "Your choice" (the view knows).
+    /// PR-03: the card's overline on every card, "Pearl’s guess · 1 of 2";
+    /// a guess she changed says "Your choice · 1 of 2" (the view knows).
     func overline(choice: Bool = false) -> String {
         switch current {
-        case .sort?: return ChatWords.guessOver(choice: choice, showsProgress ? nil : counter)
-        case .trip(let t)?: return ChatWords.tripOver(t)
-        case .pattern?: return ChatWords.patternOver
+        case .sort?: return ChatWords.guessOver(choice: choice, counter)
         case .plan?, nil: return ""
         }
-    }
-
-    /// G7-Tell-r (PC-05, PC-06): after the first told guess, a small "Out
-    /// with friends Saturday · 2 of 7" and a dash per card replace her whole
-    /// sentence; the count leaves the card's overline.
-    var showsProgress: Bool {
-        guard index > 0, case .sort? = current else { return false }
-        return true
-    }
-
-    /// The progress line's words: her sentence, cut short ("" without one).
-    var progressTitle: String { said.map(ChatWords.shortSaid) ?? "" }
-
-    /// The told guesses in this run, for "2 of 7" and its dashes.
-    var progressTotal: Int { sorts }
-
-    /// Pearl's line over the first told guess only.
-    var leadLine: String? {
-        guard index == 0, case .sort? = current, let lead = lead, !lead.isEmpty else { return nil }
-        return ChatWords.lead(lead)
     }
 }
 
@@ -1191,7 +1027,7 @@ indirect enum ChatScreen {
     case couldnt(said: String)
     /// PC-04: her words, Pearl's answer, the totals and the rows behind it.
     case reply(said: String?, text: String, answer: SpendingAnswer?, rows: [BriefTransaction])
-    /// PC-05, PC-06, PC-08, PC-09.
+    /// PC-05, PC-06 (PR-03).
     case cards(Deck)
     /// PC-07.
     case sorted(sorted: Int, left: Int)
@@ -1199,7 +1035,7 @@ indirect enum ChatScreen {
     case nothing(line: String)
     /// PC-12.
     case plan(said: String, PlanProposal)
-    /// PC-13, and the trip and pattern confirmations.
+    /// PC-13.
     case done(said: String?, [DoneNote])
     /// "Okay, nothing changed."
     case noChange(said: String?, plan: PlanProposal? = nil)
@@ -1225,9 +1061,6 @@ final class ChatEngine: ObservableObject {
     private var said: String?
     /// The last thing asked, for G7-Unavailable's Try again.
     private var last: (said: String?, text: String, mode: ChatMode?)?
-    /// The trip and pattern cards, from opening (2026-11-15), for the tools;
-    /// read again after a card changes something.
-    private var asks: ChatAsks?
     /// This turn, so a late word from an earlier one can't land on this one.
     private var turn = 0
     /// The turn still being worked out: its first findings and words show
@@ -1264,11 +1097,8 @@ final class ChatEngine: ObservableObject {
     /// Her words in this exchange, for her bubble (G7: right, in blush).
     var heard: String? { said }
 
-    /// Opened: what Pearl has to suggest comes first (PB-01's shimmer), the
-    /// same cards Quick sort has; else the starters.
-    ///
-    /// 2026-11-15: the model loads while the server answers, and the cards
-    /// come in GET /api/chat's own reply: one trip to the server, not two.
+    /// Opened: the starters only (PR-01). The Pearl tab only answers: it
+    /// never opens on anything Pearl found (PR-Chat, 2026-11-28).
     func open() async {
         brain.prewarm()
         let began = DispatchTime.now().uptimeNanoseconds
@@ -1277,14 +1107,6 @@ final class ChatEngine: ObservableObject {
         // A server before THL-308 says nothing: Ask Pearl isn't there yet.
         askState = start.ask ?? "unasked"
         examples = start.examples ?? []
-        if start.suggest, start.asks == nil, let more = try? await reader.asks() {
-            asks = more
-        } else {
-            asks = start.asks
-        }
-        guard start.suggest, let asks = asks else { return }
-        let cards = asks.patterns.map(ProposedAction.pattern) + asks.trips.map(ProposedAction.trip)
-        if !cards.isEmpty { screen = .cards(Deck(cards: cards, lead: nil, echo: nil)) }
     }
 
     /// Ask Pearl's state again (turned on or off in Profile › Privacy).
@@ -1294,16 +1116,14 @@ final class ChatEngine: ObservableObject {
         examples = start.examples ?? []
     }
 
-    /// PC-03's starters. Find subscriptions and Was this a trip? answer at
-    /// once; the other two wait for her words.
+    /// PC-03's starters. Find subscriptions answers at once; the others wait
+    /// for her words.
     func pick(_ starter: ChatMode) async {
         switch starter {
         case .tell, .ask:
             mode = starter
         case .subscriptions:
             await run(said: nil, text: "Find subscriptions", mode: .subscriptions)
-        case .trips:
-            await run(said: nil, text: "Was this a trip?", mode: .trips)
         }
     }
 
@@ -1337,12 +1157,11 @@ final class ChatEngine: ObservableObject {
     /// A+ Pearl tab (REDESIGN-03): New chat, after she said yes on the
     /// "Start a new chat?" sheet. What she told Pearl is forgotten (a turn
     /// still being worked out can't land); nothing it sorted changes. Then
-    /// it opens again as fresh: a waiting suggestion first, else the starters.
+    /// it opens again as fresh, on the starters.
     func newChat() async {
         turn += 1
         working = nil
         mode = nil
-        asks = nil
         last = nil
         simpleShown = false
         waiting = nil
@@ -1374,7 +1193,7 @@ final class ChatEngine: ObservableObject {
         // out the answer (totals, the cards); when it could, that's the
         // answer and the model isn't asked at all. The model is for words the
         // server couldn't read, and for when it can't, what the server said stands.
-        let first = ChatTools(reader: reader, allowsPlans: allowsPlans, asks: asks)
+        let first = ChatTools(reader: reader, allowsPlans: allowsPlans)
         let answered = await serverAnswered(text, mode, first)
         if answered || !brain.isModel {
             let f = await first.found
@@ -1388,7 +1207,7 @@ final class ChatEngine: ObservableObject {
         }
         // The model's turn: what its tools find, and its words, show as they
         // come, not once the whole answer is in.
-        let tools = ChatTools(reader: reader, allowsPlans: allowsPlans, asks: asks) { [weak self] f in
+        let tools = ChatTools(reader: reader, allowsPlans: allowsPlans) { [weak self] f in
             Task { @MainActor in self?.found(f, turn: now) }
         }
         do {
@@ -1443,7 +1262,7 @@ final class ChatEngine: ObservableObject {
     /// answer from the server at all, its own reading of her words.
     private func ask(said: String?, text: String, mode: ChatMode?, before: ChatScreen,
                      turn now: Int, began: UInt64) async {
-        let tools = ChatTools(reader: reader, allowsPlans: allowsPlans, asks: asks, onFound: { [weak self] f in
+        let tools = ChatTools(reader: reader, allowsPlans: allowsPlans, onFound: { [weak self] f in
             Task { @MainActor in self?.found(f, turn: now) }
         }, onStep: { [weak self] label in
             Task { @MainActor in self?.stepping(label, turn: now) }
@@ -1477,7 +1296,7 @@ final class ChatEngine: ObservableObject {
                 show(got, BrainReply(cloud: true), said: said)
                 return
             }
-            let first = ChatTools(reader: reader, allowsPlans: allowsPlans, asks: asks)
+            let first = ChatTools(reader: reader, allowsPlans: allowsPlans)
             let answered = await serverAnswered(text, mode, first)
             guard turn == now else { return }
             working = nil
@@ -1509,7 +1328,6 @@ final class ChatEngine: ObservableObject {
         do {
             switch ScriptedBrain.route(text, mode, plans: allowsPlans) {
             case .subscriptions: _ = try await tools.subscriptions(); return true
-            case .trips: _ = try await tools.trips(); return true
             case .plan: return (try await tools.plan(text))?.category != nil
             case .spending: return !(try await tools.spending(text)).nothing
             case .tell:
@@ -1583,19 +1401,13 @@ final class ChatEngine: ObservableObject {
             }
             return
         }
-        let asked = (f.patterns ?? []).map(ProposedAction.pattern) + (f.trips ?? []).map(ProposedAction.trip)
-        if !asked.isEmpty {
-            screen = .cards(Deck(cards: asked, lead: nil, echo: nil, said: said ?? last?.text))
-            return
-        }
         if let p = f.plan, !p.nothing {
             screen = .plan(said: said ?? "", p)
             return
         }
         if reply.cloud {
             // PC-22, PC-26: Ask Pearl's words, its fact cards and a suggestion.
-            let text = reply.text ?? (reply.streaming ? "" : (f.spending?.line ?? f.subscriptions?.line
-                                                            ?? (f.trips != nil ? ChatWords.noTrip : "")))
+            let text = reply.text ?? (reply.streaming ? "" : (f.spending?.line ?? f.subscriptions?.line ?? ""))
             if text.isEmpty && f.isEmpty && !reply.streaming {
                 screen = .couldnt(said: said ?? last?.text ?? "")
                 return
@@ -1612,10 +1424,6 @@ final class ChatEngine: ObservableObject {
             screen = .reply(said: said, text: reply.text ?? s.line, answer: nil, rows: s.rows)
             return
         }
-        if f.trips != nil {
-            screen = .reply(said: said, text: reply.text ?? ChatWords.noTrip, answer: nil, rows: [])
-            return
-        }
         let text = reply.text ?? f.plan?.line ?? ""
         screen = text.isEmpty ? .start : .reply(said: said, text: text, answer: nil, rows: [])
     }
@@ -1629,8 +1437,7 @@ final class ChatEngine: ObservableObject {
         defer { busy = false }
         do {
             let did = try await executor.perform(decision, tap: tap)
-            // A trip made or a pattern answered: the cards waiting have changed,
-            // and what the server said before may be out of date.
+            // Something changed: what the server said before may be out of date.
             forgetReads()
             error = nil
             advance(did, decision)
@@ -1641,7 +1448,7 @@ final class ChatEngine: ObservableObject {
         }
     }
 
-    /// The toast's Undo for a plan set or a trip made (G7-Confirm). Its note
+    /// The toast's Undo for a plan set (G7-Confirm). Its note
     /// leaves the chat; with nothing else done there, "Okay, nothing changed."
     /// Throws so the toast can say it couldn't.
     func undo(_ u: ChatUndo, tap: UserTap) async throws {
@@ -1665,15 +1472,12 @@ final class ChatEngine: ObservableObject {
         case .plan(let category, _):
             if case .yes(.plan(let p)) = decision { return .plan(category: category, was: p.current) }
             return .plan(category: category, was: nil)
-        case .trip(let id, let name, _, _, _):
-            return .trip(id: id, name: name)
         default:
             return nil
         }
     }
 
     private func forgetReads() {
-        asks = nil
         reader.forget()
     }
 
@@ -1683,7 +1487,7 @@ final class ChatEngine: ObservableObject {
         case .plan(_, let shown):
             if case .plan(let category, let amount) = did {
                 screen = .done(said: said, [DoneNote(
-                    line: ChatWords.planDone(category, amount), kind: .plan,
+                    line: ChatWords.planDone(category, amount),
                     title: ChatWords.planTitle(category, amount), sub: ChatWords.planSet(today()),
                     link: .plan, linkLabel: "See it in Your plan", undo: undo)])
             } else {
@@ -1693,13 +1497,6 @@ final class ChatEngine: ObservableObject {
             switch did {
             case .sorted: deck.sorted += 1
             case .skipped: deck.left += 1
-            case .trip(let id, let name, let dates, let total, let place):
-                deck.done.append(DoneNote(line: ChatWords.tripDone(name), kind: .trip, title: name, sub: dates,
-                                          amount: total, face: place, link: .trip(id), linkLabel: nil,
-                                          note: ChatWords.tripLives, undo: undo))
-            case .pattern(let title):
-                deck.done.append(DoneNote(line: ChatWords.patternDone(title), kind: .rule, title: title, sub: nil,
-                                          link: .rules, linkLabel: "See it in Categories and rules"))
             case .nothing, .plan: break
             }
             deck.index += 1

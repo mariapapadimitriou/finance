@@ -187,7 +187,6 @@ struct MainTabs: View {
     @State private var seenApprovals: Set<Int> = []
     /// A trip or pattern card is waiting (GET /api/chat `suggest`): the
     /// Pearl tab's nacre dot, where the old button showed its ring. Never a number.
-    @State private var chatSuggests = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var scheme
 
@@ -208,10 +207,10 @@ struct MainTabs: View {
                     Label {
                         Text(Tab.pearl.label)
                     } icon: {
-                        Image(uiImage: PearlTabIcon.image(suggest: chatSuggests, dark: scheme == .dark))
-                            .renderingMode(.original)
+                        // AP-PhotoHome, PR-Chat: never a dot. The tab only answers.
+                        Image(uiImage: PearlTabIcon.image).renderingMode(.original)
                     }
-                    .accessibilityLabel(chatSuggests ? "Pearl, has a suggestion" : "Pearl")
+                    .accessibilityLabel("Pearl")
                 }
                 .tag(Tab.pearl)
         }
@@ -222,7 +221,6 @@ struct MainTabs: View {
         .environment(\.goHome, { tab = .home })
         .task(id: app.version) {
             await loadCount()
-            await lookForSuggestions()
             await lookAtProfile()
         }
         .onReceive(app.$reviewCount) { count in
@@ -332,14 +330,6 @@ struct MainTabs: View {
                 .accessibilityValue(which == .cashFlow && reviewCount > 0 ? "\(reviewCount) to sort" : "")
         }
         .tag(which)
-    }
-
-    /// The Pearl tab's dot: a trip or pattern card waiting, the same ones
-    /// Quick sort has. On every iPhone (THL-308).
-    private func lookForSuggestions() async {
-        if let start: ChatStart = try? await app.api.get("api/chat") {
-            chatSuggests = start.suggest
-        }
     }
 
     /// The profile circle's dot (REDESIGN-03): what Profile already flags,

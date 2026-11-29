@@ -84,12 +84,14 @@ class TestTabs(unittest.TestCase):
         self.assertNotIn("ProfileView(", self.app)
 
     def test_pearl_tab_is_the_logo_in_its_own_colours(self):
-        self.assertIn("PearlTabIcon.image(suggest: chatSuggests", self.app)
+        # AP-PhotoHome, PR-Chat: never a dot; the tab only answers.
+        self.assertIn("Image(uiImage: PearlTabIcon.image).renderingMode(.original)", self.app)
         self.assertIn(".renderingMode(.original)", self.app)
         circle = read("Views", "Components", "ProfileCircle.swift")
         self.assertIn('UIImage(named: "LogoMark")', circle)
         self.assertIn("withRenderingMode(.alwaysOriginal)", circle)
-        self.assertIn('"Pearl, has a suggestion"', self.app)
+        self.assertNotIn("has a suggestion", self.app)
+        self.assertNotIn("chatSuggests", self.app)
 
     def test_tint_and_badge_never_red(self):
         self.assertIn(".tint(Pearl.action)", self.app)

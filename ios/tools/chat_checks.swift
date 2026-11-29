@@ -83,8 +83,6 @@ struct GreedyBrain: PearlBrain {
     func respond(to text: String, mode: ChatMode?, tools: ChatTools) async throws -> BrainReply {
         _ = try? await tools.spending(text)
         _ = try? await tools.subscriptions()
-        _ = try? await tools.trips()
-        _ = try? await tools.patterns()
         _ = try? await tools.plan(text)
         _ = try? await tools.tell(text, category: "Dining")
         return BrainReply(text: "Here you go.", echo: "You said you went out with friends Saturday.")
@@ -135,12 +133,6 @@ let trip = """
  "start": "2026-03-04", "end": "2026-03-09", "days": 5, "place": "Montréal", "flight": true, "hotel": true,
  "name": "Trip to Montréal", "count": 23, "totals": [{"currency": "CAD", "amount": 1284.6}],
  "month_names": ["March"]}
-"""
-
-let pattern = """
-{"id": "joint:ana", "kind": "joint", "merchant": "Ana Ruiz", "answer": "Ana Ruiz", "label": "Ana’s share",
- "count": 8, "need": 8, "joint": "Joint", "rhythm": "about every 2 weeks", "amount": 400, "low": 400,
- "high": 400, "same_amount": true, "etransfers": true}
 """
 
 let plan = """
@@ -199,17 +191,16 @@ let spendingNone = """
 {"nothing": true, "month": "2026-11", "line": "Pearl couldn’t tell which spending you meant."}
 """
 
-func server(suggest: Bool = false, trips: Bool = true, patterns: Bool = false) -> FakeReader {
+func server() -> FakeReader {
     let r = FakeReader()
     r.replies["api/chat"] = """
-    {"suggest": \(suggest), "categories": ["Dining", "Groceries"], "people": ["Jo", "Sam"], "today": "2026-11-15"}
+    {"categories": ["Dining", "Groceries"], "people": ["Jo", "Sam"], "today": "2026-11-15"}
     """
     r.replies["api/chat/tell"] = tell3
     r.replies["api/chat/spending"] = spending
     r.replies["api/chat/subscriptions"] = """
     {"count": 1, "monthly": 16.99, "rows": [\(brief("s1", "Streamflix", 16.99))], "line": "You have 1 subscription, about $17 a month."}
     """
-    r.replies["api/chat/asks"] = "{\"patterns\": [\(patterns ? pattern : "")], \"trips\": [\(trips ? trip : "")]}"
     r.replies["api/chat/plan"] = plan
     return r
 }
@@ -281,7 +272,8 @@ struct ChatChecks {
         expect(ScriptedBrain.route("went out with friends Saturday", nil, plans: true) == .tell, "told → tell")
         expect(ScriptedBrain.route("What did I spend eating out in October?", nil, plans: true) == .spending, "asked → spending")
         expect(ScriptedBrain.route("find my subscriptions", nil, plans: true) == .subscriptions, "subscriptions")
-        expect(ScriptedBrain.route("was this a trip", nil, plans: true) == .trips, "trips")
+        // PR-Chat: the tab only answers; a trip question is never a trip card.
+        expect(ScriptedBrain.route("was this a trip", nil, plans: true) == .tell, "no trips in the chat")
         expect(ScriptedBrain.route("Make me a plan for eating out.", nil, plans: true) == .plan, "plan")
         expect(ScriptedBrain.route("Make me a plan for eating out.", nil, plans: false) == .spending,
                "plans off: a plan question gets the numbers")
@@ -294,8 +286,8 @@ struct ChatChecks {
             await e.send("went out with friends Saturday")
             guard let d = deck(e) else { expect(false, "told: cards"); return }
             expect(d.cards.count == 3, "one card per transaction")
-            expect(d.leadLine == "A guess for 3 of 5 from Saturday.", "PC-05 lead: \(d.leadLine ?? "nil")")
             expect(d.overline() == "Pearl’s guess · 1 of 3", "PC-05 overline: \(d.overline())")
+            expect(ChatWords.fromWhatYouSaid == "From what you said.", "PR-03's reason line")
             expect(d.said == "went out with friends Saturday", "her words, for her bubble")
             expect(d.echo == "You said “went out with friends Saturday”.", "echo fallback: \(d.echo ?? "nil")")
             expect(w.writes.isEmpty, "nothing changes before she taps")
@@ -306,16 +298,10 @@ struct ChatChecks {
             expect(w.writes.first?.path == "api/transactions/a/mark", "Yes marks the transaction")
             expect(w.writes.first?.body["remember"] as? Bool == false, "a told guess saves no rule")
             expect(w.writes.first?.body["category"] as? String == "Dining", "as she said")
-            // G7-Tell-r: after the first card the count is in the progress line.
-            expect(deck(e)?.overline() == "Pearl’s guess", "PC-06 overline: \(deck(e)?.overline() ?? "")")
-            expect(deck(e)?.overline(choice: true) == "Your choice", "a held answer says Your choice")
-            expect(deck(e)?.leadLine == nil, "the lead is over the first card only")
-            expect(deck(e)?.showsProgress == true, "G7-Tell-r: the progress line after the first card")
-            expect(deck(e)?.progressTitle == "went out with friends Saturday", "her words, short: \(deck(e)?.progressTitle ?? "")")
-            expect(deck(e)?.progressTotal == 3 && deck(e)?.index == 1, "2 of 3")
-            expect(d.showsProgress == false, "the first card keeps her bubble")
-            expect(ChatWords.shortSaid("Out with friends Saturday, brunch with Jo and Sam, Uber home") == "Out with friends Saturday",
-                   "G7-Tell-r: her sentence to its first part")
+            // PR-03: the count stays in the overline on every card, her bubble over it.
+            expect(deck(e)?.overline() == "Pearl’s guess · 2 of 3", "PR-03 overline: \(deck(e)?.overline() ?? "")")
+            expect(deck(e)?.overline(choice: true) == "Your choice · 2 of 3", "a held answer says Your choice")
+            expect(deck(e)?.said == "went out with friends Saturday", "her bubble stays over the second card")
 
             await e.decide(.skip(deck(e)!.current!), tap: UserTap("skip"))
             expect(w.writes.count == 1, "Skip on a told guess sends nothing: it stays in Needs a look")
@@ -326,7 +312,6 @@ struct ChatChecks {
                 expect(ChatWords.sortedTitle(sorted: sorted, left: left) == "Sorted 2. 1 left for later.", "PC-07 title")
                 expect(ChatWords.sortedBody(left: 2) == "2 back in Needs a look", "PC-07 row")
                 expect(ChatWords.sortedBody(left: 0) == nil, "no row when none are left")
-                expect(ChatWords.seeThe(2) == "See the 2", "PC-07 link")
             } else {
                 expect(false, "PC-07 after the last card")
             }
@@ -341,8 +326,6 @@ struct ChatChecks {
             guard case .sort(let s) = second else { expect(false, "sort card"); return }
             expect(s.splitWith == ["Jo", "Sam"], "who, as a suggestion")
             expect(ChatWords.maybeSplit(s.splitWith) == "Maybe split with Jo and Sam?", "PC-06 pill")
-            expect(ChatWords.lead("A guess for 7 of the 9 from the weekend.") == "A guess for 7 of the 9 from the weekend.",
-                   "a lead that already ends keeps its stop")
             var sent = false
             await e.decide(.skip(deck(e)!.current!), tap: UserTap("skip"))
             await e.decide(.held(s, label: "Dining, split with Jo and Sam") { sent = true }, tap: UserTap("yes"))
@@ -444,81 +427,21 @@ struct ChatChecks {
             expect(!r.reads.contains { $0.0 == "api/chat/plan" }, "the plan endpoint isn't read")
         }
 
-        // PC-08: Was this a trip? One card; Yes is TR-01's own endpoint.
+        // PR-Chat: the tab only answers. Pearl's own finds (trips, patterns)
+        // are never chat cards, and a trip question is answered from her
+        // words, never with a trip card.
         do {
             let r = server(), w = FakeWriter()
-            w.replies["api/trips/asks/2026-03-04:2026-03-09/yes"] = """
-            {"ok": true, "trip": {"id": "tr1", "name": "Trip to Montréal", "ids": ["t1"], "start": "2026-03-04",
-             "end": "2026-03-09", "count": 23, "totals": [{"currency": "CAD", "amount": 1284.6}]}}
-            """
             let e = engine(r, w)
-            await e.pick(.trips)
-            guard let d = deck(e), case .trip(let t)? = d.current else { expect(false, "PC-08"); return }
-            expect(d.overline() == "A trip? · one card for all 23", "PC-08 overline: \(d.overline())")
-            expect(ChatWords.tripQuestion(t) == "Were you in Montréal?", "the trip question names the place")
-            expect(ChatWords.tripAway(t) == "A flight, a hotel, 5 days away.", "PC-08 sub: \(ChatWords.tripAway(t))")
-            expect(d.said == "Was this a trip?", "the starter's words, for her bubble")
-            expect(w.writes.isEmpty, "a trip card changes nothing by itself")
-            await e.decide(.yes(d.current!), tap: UserTap("yes"))
-            expect(w.writes.first?.path == "api/trips/asks/2026-03-04:2026-03-09/yes", "Yes: TR-01's endpoint")
-            if case .done(_, let notes) = e.screen {
-                expect(notes.first?.line == "Done. Trip to Montréal made.", "trip confirmation")
-                expect(notes.first?.link == .trip("tr1"), "a link to where it lives")
-                expect(notes.first?.sub == Format.span("2026-03-04", "2026-03-09") && notes.first?.amount == "$1,284.60",
-                       "the trip's row: dates and total")
-                expect(notes.first?.undo == .trip(id: "tr1", name: "Trip to Montréal"), "Undo can take it back")
-            } else {
-                expect(false, "done after the trip")
+            await e.send("Was this a trip?")
+            if case .cards(let d) = e.screen {
+                expect(d.cards.allSatisfy { if case .sort = $0 { return true } else { return false } },
+                       "only cards from her own words")
             }
+            expect(!r.reads.contains { $0.0 == "api/chat/asks" }, "never reads what Pearl found")
         }
 
-        // No trip to ask about.
-        do {
-            let r = server(trips: false), w = FakeWriter()
-            let e = engine(r, w)
-            await e.pick(.trips)
-            if case .reply(_, let text, _, _) = e.screen {
-                expect(text == ChatWords.noTrip, "no trip")
-            } else {
-                expect(false, "no trip reply")
-            }
-        }
-
-        // PB-01's suggestion: opening the chat offers the pattern first, as Quick sort does.
-        do {
-            let r = server(suggest: true, trips: true, patterns: true), w = FakeWriter()
-            let e = engine(r, w)
-            await e.open()
-            guard let d = deck(e) else { expect(false, "suggestions first"); return }
-            expect(d.cards.count == 2, "pattern and trip")
-            expect(d.overline() == "A pattern · once for all of them", "PC-09 overline")
-            if case .pattern(let p)? = d.current {
-                expect(ChatWords.patternSub(p) == "Your last 8 were Ana’s share.", "PC-09 sub: \(ChatWords.patternSub(p))")
-            }
-            await e.decide(.skip(d.current!), tap: UserTap("skip"))
-            expect(w.writes.last?.path == "api/pattern-sort/asks/joint:ana/skip", "Skip: AI-18's own skip")
-            await e.decide(.skip(deck(e)!.current!), tap: UserTap("skip"))
-            expect(w.writes.last?.path == "api/trips/asks/2026-03-04:2026-03-09/skip", "Skip: TR-01's own skip")
-            if case .start = e.screen {} else { expect(false, "both skipped: back to the starters") }
-        }
-
-        // A pattern's Yes.
-        do {
-            let r = server(suggest: true, trips: false, patterns: true), w = FakeWriter()
-            let e = engine(r, w)
-            await e.open()
-            await e.decide(.yes(deck(e)!.current!), tap: UserTap("yes"))
-            expect(w.writes.first?.path == "api/pattern-sort/asks/joint:ana/yes", "Yes: AI-18's endpoint")
-            expect(w.writes.first?.body["how"] as? String == "pc09", "said where")
-            if case .done(_, let notes) = e.screen {
-                expect(notes.first?.line == "Done. Ana’s deposits rule made.", "pattern confirmation: \(notes.first?.line ?? "")")
-            } else {
-                expect(false, "done after the pattern")
-            }
-        }
-
-
-        // G7 trip question: never "A trip?", and without a place, still a question.
+        // Quick sort's trip question (its words live in ChatWords): never "A trip?".
         do {
             let noPlace: TripAsk = try! decode("""
             {"id": "x", "key": "trip:x", "ids": ["t1"], "start": "2026-06-12", "end": "2026-06-16", "days": 4,
@@ -526,12 +449,9 @@ struct ChatChecks {
             """)
             expect(ChatWords.tripQuestion(noPlace) == "Was this a trip?", "no place: \(ChatWords.tripQuestion(noPlace))")
             expect(ChatWords.tripAway(noPlace) == "A flight, 4 days away.", "no hotel: \(ChatWords.tripAway(noPlace))")
-            let farm: PatternAsk = try! decode("""
-            {"id": "m:farm", "kind": "merchant", "merchant": "Farm Boy", "answer": "Groceries", "label": "Groceries",
-             "count": 5, "need": 5, "amount": 27, "low": 12, "high": 48, "rhythm": "about every week"}
-            """)
-            expect(ChatWords.patternSub(farm) == "Your last 5 at Farm Boy were Groceries.", "PC-09 sub, a shop")
-            expect(farm.question == "Always Groceries?", "PC-09 question")
+            let t: TripAsk = try! decode(trip)
+            expect(ChatWords.tripQuestion(t) == "Were you in Montréal?", "Quick sort's trip question names the place")
+            expect(ChatWords.tripAway(t) == "A flight, a hotel, 5 days away.", "its line: \(ChatWords.tripAway(t))")
         }
 
         // G7-Confirm (NEW): Undo on the toast after Set it puts the plan back as it was.
@@ -572,24 +492,6 @@ struct ChatChecks {
             expect(w.writes.last?.method == "PUT" && w.writes.last?.body["amount"] as? Double == 180,
                    "Undo: the old amount back")
         }
-        // G7-Confirm (NEW): Undo on "Trip to Montréal made" takes back only that trip.
-        do {
-            let r = server(), w = FakeWriter()
-            w.replies["api/trips/asks/2026-03-04:2026-03-09/yes"] = """
-            {"ok": true, "trip": {"id": "tr1", "name": "Trip to Montréal", "ids": ["t1"], "start": "2026-03-04",
-             "end": "2026-03-09", "count": 23, "totals": [{"currency": "CAD", "amount": 1284.6}]}}
-            """
-            let e = engine(r, w)
-            await e.pick(.trips)
-            guard let card = deck(e)?.current else { expect(false, "trip card for Undo"); return }
-            let did = await e.decide(.yes(card), tap: UserTap("yes"))
-            let u = did.flatMap { ChatEngine.undo(for: $0, .yes(card)) }
-            expect(u?.toast == "Trip to Montréal made", "the trip toast")
-            try? await e.undo(u!, tap: UserTap("undo"))
-            expect(w.writes.last?.method == "DELETE" && w.writes.last?.path == "api/trips/tr1"
-                   && w.writes.last?.body["undo"] as? String == "1", "Undo: DELETE the trip, dates not skipped")
-            if case .noChange = e.screen {} else { expect(false, "after the trip's Undo") }
-        }
         // A skip or a told guess has no Undo on the toast.
         do {
             expect(ChatEngine.undo(for: .sorted, .yes(.plan(PlanProposal(category: "x", usual: 1, amount: 1, months: 1)))) == nil,
@@ -613,53 +515,23 @@ struct ChatChecks {
             expect(w.writes.isEmpty, "failing writes nothing")
         }
 
-        // Nothing waiting: the starters.
+        // PR-01: opening is the starters, one read, the model prewarmed. Even
+        // an old server's "suggest" and waiting cards never open the chat.
         do {
-            let r = server(suggest: false), w = FakeWriter()
-            let e = engine(r, w)
-            await e.open()
-            if case .start = e.screen {} else { expect(false, "PC-03 when nothing waits") }
-        }
-
-        // 2026-11-15, speed. Opening: the model loads, and the cards come in
-        // GET /api/chat's own reply, one read.
-        do {
-            let r = server(suggest: true, trips: true), w = FakeWriter()
+            let r = server(), w = FakeWriter()
             r.replies["api/chat"] = """
             {"suggest": true, "categories": ["Dining"], "people": ["Jo"], "today": "2026-11-15",
              "asks": {"patterns": [], "trips": [\(trip)]}}
             """
-            let b = SlowBrain { _ = try await $0.trips() }
+            let b = SlowBrain { _ = try await $0.subscriptions() }
             let e = engine(r, w, brain: b)
             await e.open()
             expect(b.prewarmed == 1, "opening prewarms the model")
             expect(r.reads.map(\.0) == ["api/chat"], "one read to open: \(r.reads.map(\.0))")
-            expect(deck(e)?.cards.count == 1, "the trip card from the one reply")
-            // Was this a trip? uses the cards already read, not another trip to the server.
-            e.restart()
-            await e.pick(.trips)
-            expect(!r.reads.map(\.0).contains("api/chat/asks"), "trips from what opening read")
-            // A Yes changes what's waiting: the next ask reads again.
-            w.replies["api/trips/asks/2026-03-04:2026-03-09/yes"] = """
-            {"ok": true, "trip": {"id": "tr1", "name": "Trip to Montréal", "ids": ["t1"], "start": "2026-03-04",
-             "end": "2026-03-09", "count": 23, "totals": [{"currency": "CAD", "amount": 1284.6}]}}
-            """
-            if let card = deck(e)?.current {
-                await e.decide(.yes(card), tap: UserTap("yes"))
-            } else {
-                expect(false, "the trip card again")
-            }
-            expect(w.writes.count == 1, "the Yes was sent")
-            await e.pick(.trips)
-            expect(r.reads.map(\.0).contains("api/chat/asks"), "after a Yes, asked again")
-        }
-        // An old server without asks in GET /api/chat: asked for them, as before.
-        do {
-            let r = server(suggest: true, trips: true), w = FakeWriter()
-            let e = engine(r, w)
-            await e.open()
-            expect(r.reads.map(\.0) == ["api/chat", "api/chat/asks"], "old server: two reads")
-            expect(deck(e)?.cards.count == 1, "old server: the trip card")
+            if case .start = e.screen {} else { expect(false, "PR-01: the starters, never a card Pearl found") }
+            await e.newChat()
+            if case .start = e.screen {} else { expect(false, "New chat: the starters again") }
+            expect(!r.reads.contains { $0.0 == "api/chat/asks" }, "never asks for what Pearl found")
         }
         // Cards show when the tool finds them, while the model still writes;
         // its echo comes in once it's done.

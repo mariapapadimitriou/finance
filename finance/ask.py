@@ -6,7 +6,8 @@ Python computes every number here; the model (Claude, through the gateway in
 never used.
 
 * The tools only read. Today's chat answers (`finance/chat.py`: spending,
-  subscriptions, trips and patterns, Tell Pearl what you did, a plan) and
+  subscriptions, Tell Pearl what you did, a plan; never trips or patterns:
+  the Pearl tab only answers, PR-Chat) and
   four new ones (PC-26): a shop's history, a month, a search (at most 10
   rows) and credit cards. A tool's result is a `Fact`: the card the phone
   draws (whole, never streamed), the step it names while it works ("Looking
@@ -57,7 +58,7 @@ MAX_TEXT = 500
 
 @dataclass
 class Fact:
-    kind: str                      # month, merchant, search, cards, spending, subscriptions, tell, asks, plan
+    kind: str                      # month, merchant, search, cards, spending, subscriptions, tell, plan
     data: dict
     step: str                      # "Looking at November…"
     line: str                      # the answer in Python's own words
@@ -451,17 +452,6 @@ def subscriptions(led: Ledger) -> Fact:
     return Fact("subscriptions", a, "Looking for subscriptions…", a["line"], None, model)
 
 
-def trips_and_patterns(led: Ledger) -> Fact:
-    a = chat.asks(led.st, led.txns, led.today)
-    n_t, n_p = len(a["trips"]), len(a["patterns"])
-    line = ("" if n_t or n_p else "Pearl didn’t spot a trip.")
-    model = {"trips": [{"name": t.get("name"), "place": t.get("place"), "days": t.get("days"),
-                        "count": t.get("count")} for t in a["trips"]],
-             "patterns": [{"title": p.get("title") or p.get("merchant"), "count": p.get("count")}
-                          for p in a["patterns"]], "line": line or "The cards show what Pearl found."}
-    return Fact("asks", a, "Looking for trips…", line, None, model)
-
-
 def tell(led: Ledger, text: str, category=None, days=None, people=None) -> Fact:
     a = chat.tell(led.st, led.txns, led.today, text, category=category, days=days, people=people)
     model = {"matched": a["matched"], "open": a["open"], "category": a["category"],
@@ -512,8 +502,6 @@ TOOLS = [
                               "merchant": {"type": "string"}})},
     {"name": "subscriptions", "description": "What they pay for again and again that isn't a "
      "bill, and about how much a month.", "input_schema": _schema({})},
-    {"name": "trips_and_patterns", "description": "Trips and sorting patterns Pearl has spotted "
-     "and is waiting to ask about. Use for \"Was this a trip?\".", "input_schema": _schema({})},
     {"name": "tell", "description": "They told Pearl what they did (\"went out for dinner "
      "Saturday\"): matches it to purchases not sorted yet, as cards they confirm.",
      "input_schema": _schema({"category": {"type": "string"},
@@ -613,8 +601,6 @@ def run_tool(led: Ledger, name: str, inp: dict, text: str, plans: bool = False) 
                         _s(inp, "merchant"))
     if name == "subscriptions":
         return subscriptions(led)
-    if name == "trips_and_patterns":
-        return trips_and_patterns(led)
     if name == "tell":
         days = [d for d in (_day(led, x) for x in inp.get("days") or [] if isinstance(x, str))
                 if d][:31] or None
@@ -637,7 +623,7 @@ def step_for(led: Ledger, name: str, inp: dict) -> str:
         return f"Searching for “{_s(inp, 'words')}”…"
     return {"cards": "Looking at your cards…", "spending": "Looking at your spending…",
             "subscriptions": "Looking for subscriptions…",
-            "trips_and_patterns": "Looking for trips…", "tell": "Matching what you did…",
+            "tell": "Matching what you did…",
             "plan": "Working out a plan…"}.get(name, "Looking…")
 
 
@@ -721,8 +707,6 @@ def builtin(led: Ledger, text: str, plans: bool = False) -> Fact | None:
         return cards(led)
     if has("subscription", "subscriptions"):
         return subscriptions(led)
-    if has("trip", "trips", "travel", "vacation", "holiday"):
-        return trips_and_patterns(led)
     if plans and has("plan", "budget"):
         f = plan(led, text)
         if not f.data.get("nothing"):

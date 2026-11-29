@@ -31,17 +31,21 @@ enum AskLink: Hashable {
 // MARK: - The hero (PC-21, PC-24)
 
 /// The pearl (64) and "Ask about your money" in Fraunces 28, 18 under it.
+/// PR-01 (`.ask-hero.calm`): the start's is calmer, the pearl 48 and the
+/// words 24, 16 under it, 36 from the top.
 struct AskHero: View {
+    var calm = false
+
     var body: some View {
-        VStack(spacing: 18) {
-            PearlOrb(size: 64)
+        VStack(spacing: calm ? 16 : 18) {
+            PearlOrb(size: calm ? 48 : 64)
             Text(ChatWords.hero)
-                .font(Pearl.heading(28, relativeTo: .title)).foregroundColor(Pearl.ink)
+                .font(Pearl.heading(calm ? 24 : 28, relativeTo: .title)).foregroundColor(Pearl.ink)
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 28)
+        .padding(.top, calm ? 36 : 28)
     }
 }
 
@@ -125,8 +129,8 @@ struct AskOff: View {
 
 // MARK: - PC-21 · the start
 
-/// TRY ASKING: four questions, each sent with one tap; Tell Pearl what you
-/// did stays below them.
+/// PR-01: only starters she taps. TRY ASKING, four questions, each sent with
+/// one tap; Tell Pearl what you did below them. Nothing Pearl found.
 struct AskStart: View {
     let examples: [String]
     let ask: (String) -> Void
@@ -137,8 +141,8 @@ struct AskStart: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                AskHero()
-                APSectionLabel(text: ChatWords.tryAsking).padding(.top, 28).padding(.bottom, 8)
+                AskHero(calm: true)
+                APSectionLabel(text: ChatWords.tryAsking).padding(.top, 32).padding(.bottom, 8)
                 APCard {
                     ForEach(Array(examples.prefix(4).enumerated()), id: \.offset) { i, q in
                         if i > 0 { APSeparator(afterFace: false) }
@@ -164,26 +168,22 @@ struct AskStart: View {
     }
 }
 
-/// One row on Try asking or Here's what I can do: the 28 pt icon on blush,
-/// the words (17, wrapping), the chevron. At least 52 high.
+/// One row on Try asking or Here's what I can do (PR-01, kit `.row`): the
+/// app's standard disc, the words (17, wrapping), the chevron. At least 64 high.
 struct AskRow: View {
     let symbol: String
     let title: String
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol).font(.system(size: 13, weight: .semibold))
-                .foregroundColor(Pearl.action)
-                .frame(width: 28, height: 28)
-                .background(Circle().fill(Pearl.bubble))
-                .accessibilityHidden(true)
+            APIcon(symbol: symbol)
             Text(title).font(Nacre.body).foregroundColor(Pearl.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             ChatChevron()
         }
-        .padding(.horizontal, 16).padding(.vertical, 10)
-        .frame(minHeight: 52)
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .frame(minHeight: 64)
         .contentShape(Rectangle())
     }
 }
@@ -215,7 +215,7 @@ struct AskThinking: View {
     }
 }
 
-/// G7-Chat's three rose dots, without the note under them.
+/// G7-Chat's three dots, muted grey (PR-Chat), without the note under them.
 struct AskDots: View {
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -224,7 +224,7 @@ struct AskDots: View {
             let step = still ? 0 : Int(context.date.timeIntervalSinceReferenceDate / 0.35) % 3
             HStack(spacing: 5) {
                 ForEach(0..<3, id: \.self) { i in
-                    Circle().fill(Pearl.action)
+                    Circle().fill(Pearl.muted)
                         .opacity([1, 0.6, 0.3][(i - step + 3) % 3])
                         .frame(width: 7, height: 7)
                 }
@@ -263,7 +263,8 @@ struct AskAnswerView: View {
     }
 }
 
-/// Pearl's words, 17 on 24; while they stream, a 9 pt nacre dot after them.
+/// Pearl's words, 17 on 24; while they stream, a 9 pt muted dot after them
+/// (PR-Chat: `.pr .stream::after`).
 struct AskWords: View {
     let text: String
     let streaming: Bool
@@ -274,7 +275,7 @@ struct AskWords: View {
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
             if streaming {
-                Circle().fill(AskStyle.nacreLine).frame(width: 9, height: 9)
+                Circle().fill(Pearl.muted).frame(width: 9, height: 9)
                     .accessibilityHidden(true)
             }
         }
@@ -303,8 +304,6 @@ struct AskFacts: View {
 
 /// ask.css values the cards share.
 enum AskStyle {
-    static let nacreLine = LinearGradient(colors: [Color(hex: 0xFF8FB1), Color(hex: 0xC9A8FF), Color(hex: 0x8FE0D4)],
-                                          startPoint: .leading, endPoint: .trailing)
     /// `.fact .big`: Fraunces 34 semibold, tabular.
     static let big = Font.custom("Fraunces-SemiBold", size: 34, relativeTo: .largeTitle)
     /// `.over`: 13 medium caps, tracked 0.78, muted.
@@ -372,7 +371,8 @@ struct AskThisMonth: View {
     var body: some View {
         AskFactCard {
             AskStyle.over(ChatWords.soFar(fact.name))
-            Text(Format.whole(fact.spent)).font(AskStyle.big).foregroundColor(Pearl.moneyOut)
+            // PR-02: the figure counts up (Reduce Motion: there at once).
+            CountUpFigure(text: Format.whole(fact.spent), font: AskStyle.big).foregroundColor(Pearl.moneyOut)
                 .monospacedDigit().pearlAmountFit().padding(.top, 2)
             if let usual = fact.usualByNow {
                 Text("Usual by \(Format.short(fact.month + String(format: "-%02d", fact.day ?? 1))): \(Format.whole(usual))")
@@ -752,14 +752,14 @@ struct AskSuggestionCard: View {
                 Image(systemName: "sparkle").font(.system(size: 12, weight: .semibold))
                 Text("SUGGESTION").font(.custom("Figtree-SemiBold", size: 12, relativeTo: .caption)).tracking(1.2)
             }
-            .foregroundColor(Pearl.link)
+            .foregroundColor(Pearl.action)
             .accessibilityHidden(true)
             Text(suggestion.text).font(Nacre.body).foregroundColor(Pearl.ink)
                 .fixedSize(horizontal: false, vertical: true)
             if let link = link {
                 Button(suggestion.label) { open(link) }
                     .font(.custom("Figtree-SemiBold", size: 15, relativeTo: .subheadline))
-                    .foregroundColor(Pearl.link)
+                    .foregroundColor(Pearl.action)
                     .padding(.horizontal, 14).frame(height: 32)
                     .background(Capsule().fill(APlus.actionWash))
                     .contentShape(Rectangle().inset(by: -6))
@@ -771,20 +771,20 @@ struct AskSuggestionCard: View {
         .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
-            .strokeBorder(Pearl.link, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
+            .strokeBorder(Pearl.action, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
         .padding(.top, 12)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Suggestion")
     }
 }
 
-/// `.aihint`: the nacre dot and one quiet 13 pt line.
+/// `.aihint`: a muted dot (PR-Chat) and one quiet 13 pt line.
 struct AskQuietLine: View {
     let text: String
 
     var body: some View {
         HStack(spacing: 8) {
-            Circle().fill(AskStyle.nacreLine).frame(width: 10, height: 10).accessibilityHidden(true)
+            Circle().fill(Pearl.muted).frame(width: 10, height: 10).accessibilityHidden(true)
             Text(text).font(Nacre.footnote).foregroundColor(Pearl.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }

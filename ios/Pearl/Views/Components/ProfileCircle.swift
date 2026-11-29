@@ -215,37 +215,14 @@ extension EnvironmentValues {
 
 /// The Pearl tab's image (REDESIGN-07, -16): LogoMark in its own colours
 /// (`.alwaysOriginal`, so it's never tinted), 30 × 25 as the Pearl button
-/// drew it; with a suggestion, the 10 pt nacre dot top right with a 1.5 pt
-/// ring in the bar's own colour. Two variants, drawn once each.
+/// drew it. No dot (AP-PhotoHome, PR-Chat, 2026-11-28): the Pearl tab only
+/// answers, so it never has a suggestion waiting.
 enum PearlTabIcon {
-    static let plain = draw(dot: false, dark: false)
-    private static let suggestingLight = draw(dot: true, dark: false)
-    private static let suggestingDark = draw(dot: true, dark: true)
-
-    static func image(suggest: Bool, dark: Bool) -> UIImage {
-        suggest ? (dark ? suggestingDark : suggestingLight) : plain
-    }
-
-    private static func draw(dot: Bool, dark: Bool) -> UIImage {
+    static let image: UIImage = {
         let size = CGSize(width: 32, height: 27)
-        let image = UIGraphicsImageRenderer(size: size).image { ctx in
+        let image = UIGraphicsImageRenderer(size: size).image { _ in
             UIImage(named: "LogoMark")?.draw(in: CGRect(x: 0, y: 2, width: 30, height: 25))
-            guard dot else { return }
-            let rect = CGRect(x: size.width - 10, y: 0, width: 10, height: 10)
-            // The bar's own colour under the dot: the sea in dark, white in light.
-            (dark ? UIColor(hex: 0x1C2F73) : UIColor.white).setFill()
-            ctx.cgContext.fillEllipse(in: rect.insetBy(dx: -1.5, dy: -1.5))
-            let colors = [UIColor(hex: 0xFF8FB1).cgColor, UIColor(hex: 0xC9A8FF).cgColor, UIColor(hex: 0x8FE0D4).cgColor]
-            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray,
-                                         locations: [0, 0.5, 1]) {
-                ctx.cgContext.saveGState()
-                ctx.cgContext.addEllipse(in: rect)
-                ctx.cgContext.clip()
-                ctx.cgContext.drawLinearGradient(gradient, start: rect.origin,
-                                                 end: CGPoint(x: rect.maxX, y: rect.maxY), options: [])
-                ctx.cgContext.restoreGState()
-            }
         }
         return image.withRenderingMode(.alwaysOriginal)
-    }
+    }()
 }

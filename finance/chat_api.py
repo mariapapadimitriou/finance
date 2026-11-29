@@ -2,12 +2,11 @@
 reads: the chat's cards change things through the endpoints they already use
 (see finance/chat.py), and only when she taps Yes, Set it or Make it.
 
-* GET  /api/chat                   PB-01's "has a suggestion", the cards waiting, her categories and people,
+* GET  /api/chat                   her categories and people,
                                    Ask Pearl's state and PC-21's four questions
 * POST /api/chat/tell              {text, category?, days?, people?, ids?}: one proposal per transaction
 * POST /api/chat/spending          {text?, category?, month?, merchant?}: PC-04's answer
 * GET  /api/chat/subscriptions     Find subscriptions
-* GET  /api/chat/asks              the trip and pattern cards Quick sort has too (PC-08, PC-09)
 * POST /api/chat/plan              {text?, category?}: PC-12's proposal
 
 POST is only for carrying what she said; none of them saves it.
@@ -73,9 +72,8 @@ def _chat_timing(response):
 
 @bp.get("/chat")
 def chat_start():
-    """PB-01's "has a suggestion" and the cards waiting, plus Ask Pearl
-    (THL-308): whether it's on, off or not asked yet (PC-24, PC-25), and the
-    four questions on PC-21's Try asking card."""
+    """Her categories and people, plus Ask Pearl (THL-308): whether it's
+    on, off or not asked yet (PC-24, PC-25), and PC-21's four questions."""
     from . import ask, ask_api
     st = store()
     txns = st.all_transactions()
@@ -109,12 +107,6 @@ def chat_spending():
 def chat_subscriptions():
     st = store()
     return jsonify(chat.subscriptions(st, st.all_transactions(), _today()))
-
-
-@bp.get("/chat/asks")
-def chat_asks():
-    st = store()
-    return jsonify(chat.asks(st, st.all_transactions(), _today()))
 
 
 @bp.post("/chat/plan")

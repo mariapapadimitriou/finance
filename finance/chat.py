@@ -15,8 +15,6 @@ until you confirm"):
 
 * a told guess (PC-05):   POST /api/transactions/<id>/mark {case: spending, category}
 * a split on it (PC-06):  PUT  /api/transactions/<id>/split (held from Who was it with?)
-* a trip (PC-08):         POST /api/trips/asks/<id>/yes | skip
-* a pattern (PC-09):      POST /api/pattern-sort/asks/<id>/yes | skip
 * a plan (PC-12):         PUT  /api/your-plan/rows/<category> {amount, source: chat}
 
 What she told Pearl isn't kept anywhere: PC-07 "What you told Pearl is
@@ -433,21 +431,6 @@ def subscriptions(st, txns: list[Transaction], today: date) -> dict:
     return {"count": n, "monthly": monthly, "rows": rows, "line": line}
 
 
-# ── Trips and patterns (PC-08, PC-09) ──────────────────────────────────────
-
-def asks(st, txns: list[Transaction], today: date) -> dict:
-    """The trip and pattern questions Quick sort has too (review's
-    `trip_asks` and `pattern_asks`): one pending state, so answering in
-    either place clears the other."""
-    from . import pattern_sort, trips
-    if not pattern_sort.is_on(st):
-        return {"patterns": [], "trips": []}
-    day = today.isoformat()
-    # TR-20 (THL-309): the same trips Quick sort asks today.
-    return {"patterns": pattern_sort.pending(st, day, txns),
-            "trips": trips.asks(st, trips.candidates(st, txns, day), day)}
-
-
 # ── A plan (PC-12, PC-13) ──────────────────────────────────────────────────
 
 def plan(st, txns: list[Transaction], today: date, text: str | None = None,
@@ -476,17 +459,14 @@ def plan(st, txns: list[Transaction], today: date, text: str | None = None,
             "months": len(u["months"]), "current": now, "in_use": state["in_use"]}
 
 
-# ── The button and the start (PB-01, PC-03) ────────────────────────────────
+# ── The start (PC-03) ────────────────────────────────
 
 def start(st, txns: list[Transaction], today: date) -> dict:
-    """PB-01's "has a suggestion" (a trip or pattern waiting), and what the
-    model may name: her categories and the people she splits with."""
+    """What the model may name: her categories and the people she splits
+    with. Nothing Pearl found: the Pearl tab only answers (PR-Chat,
+    2026-11-28); trips and patterns are asked in Quick sort and on Home."""
     from .etransfers import known_people
     from .marks import hidden_categories
-    waiting = asks(st, txns, today)
-    # The cards themselves too (2026-11-15): the chat opens on them, and
-    # asking /api/chat/asks after this was a second trip for the same answer.
-    return {"suggest": bool(waiting["patterns"] or waiting["trips"]), "asks": waiting,
-            "categories": spend_categories(hidden_categories(st)),
+    return {"categories": spend_categories(hidden_categories(st)),
             "people": known_people(txns, st.splits(), st.payback_people()),
             "today": today.isoformat()}

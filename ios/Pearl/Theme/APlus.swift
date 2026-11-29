@@ -787,8 +787,8 @@ struct APConfirmSheet: View {
 
 // MARK: - Nacre dot
 
-/// The 10 pt nacre dot: on the profile circle when Profile needs her, on the
-/// Pearl tab when Pearl has a suggestion. Never a number.
+/// The 10 pt nacre dot: on the profile circle when Profile needs her. Never
+/// on the Pearl tab (PR-Chat: it only answers). Never a number.
 struct NacreDot: View {
     var ring: Color = APlus.card
 
