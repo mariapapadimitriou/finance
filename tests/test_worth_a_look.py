@@ -271,6 +271,24 @@ class TestTrip:
         assert it["title"].startswith("Were you in Montréal ") and it["title"].endswith("?")
         assert it["target"]["screen"] == "trip" and it["target"]["id"] == ask["id"]
 
+    def test_every_home_trip_opens_its_card(self, trip_client):
+        """2026-11-28: a tap on Home's trip did nothing. The item carries the
+        question as Quick sort asks it, and Quick sort has it too."""
+        asked = {t["id"]: t for t in trip_client.get("/api/quick-sort?all=1").get_json()["review"]["trip_asks"]}
+        home_trips = self.trips(trip_client)
+        assert home_trips
+        for it in home_trips:
+            assert it["trip"]["id"] == it["target"]["id"] and it["trip"]["id"] in asked
+            assert it["trip"]["key"] == asked[it["trip"]["id"]]["key"]
+            assert it["trip"]["ids"] == asked[it["trip"]["id"]]["ids"]
+
+    def test_skip_from_the_card_never_comes_back(self, trip_client):
+        [it] = self.trips(trip_client)
+        assert trip_client.post(f"/api/trips/asks/{it['trip']['id']}/skip").status_code == 200
+        assert self.trips(trip_client) == []
+        trip_client.clock["today"] = date.today() + timedelta(days=1)
+        assert self.trips(trip_client) == []
+
     def test_answered_in_quick_sort_it_goes(self, trip_client):
         [ask] = trip_client.get("/api/trips/asks").get_json()["asks"]
         trip_client.post(f"/api/trips/asks/{ask['id']}/skip")

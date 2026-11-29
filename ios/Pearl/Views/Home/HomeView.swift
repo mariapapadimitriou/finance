@@ -326,13 +326,27 @@ struct HomeView: View {
         guard let target = item.target, let screen = target.screen else { return }
         switch screen {
         case "trip":
-            // TR-01: just this trip's question, as Quick sort asks it.
-            if let prompt: QuickSortPrompt = try? await app.api.get("api/quick-sort", query: ["all": "1"]) {
-                let trips = prompt.trips.filter { $0.id == target.id || $0.key == target.id }
-                if !trips.isEmpty {
+            // TR-01: just this trip's question, as Quick sort asks it. The item
+            // carries it (2026-11-28: a tap that refetched Quick sort and found
+            // nothing did nothing on her iPhone); an older server's item is
+            // looked up in Quick sort. Gone either way: For you is read again
+            // and a toast says so, never a dead tap.
+            if let trip = item.trip {
+                quickSort = QuickSortDeck(asks: [], names: [], patterns: [], trips: [trip], pairs: [])
+                return
+            }
+            do {
+                let prompt: QuickSortPrompt = try await app.api.get("api/quick-sort", query: ["all": "1"])
+                let trips = prompt.trips.filter { $0.id == target.id || $0.key == item.id }
+                if trips.isEmpty {
+                    app.say("That question’s gone.")
+                } else {
                     quickSort = QuickSortDeck(asks: [], names: prompt.review?.people ?? [], patterns: [], trips: trips,
                                               pairs: [])
+                    return
                 }
+            } catch {
+                if let words = app.handle(error) { app.say(words) }
             }
         case "category":
             // Cash flow filtered to that category (CashFlowFocus, TransactionsView.swift).

@@ -384,6 +384,28 @@ struct Allowance: Decodable {
     struct Row: Decodable {
         let key: String
         let amount: Double
+        /// The lines behind a row. From last month (2026-11-28) has
+        /// "Left over in October" (or "Over in October"), "Refunds for
+        /// October" and "Late charges from October", keyed leftover,
+        /// refunds and late; each signed as it counts.
+        var lines: [Line]? = nil
+
+        enum CodingKeys: String, CodingKey { case key, amount, lines }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            key = try c.decode(String.self, forKey: .key)
+            amount = try c.decode(Double.self, forKey: .amount)
+            // Other rows' lines have other shapes; one that doesn't read
+            // never drops the row.
+            lines = (try? c.decodeIfPresent([Lenient<Line>].self, forKey: .lines))?.compactMap { $0.value }
+        }
+    }
+
+    struct Line: Decodable {
+        let key: String?
+        let label: String?
+        let amount: Double?
     }
 
     enum CodingKeys: String, CodingKey {
@@ -2533,6 +2555,9 @@ struct Lenient<T: Decodable>: Decodable {
         value = try? T(from: decoder)
     }
 }
+
+extension Lenient: Equatable where T: Equatable {}
+extension Lenient: Hashable where T: Hashable {}
 
 /// Any JSON, kept as it came, to send back unchanged (an Undo payload).
 indirect enum JSONValue: Codable, Hashable {

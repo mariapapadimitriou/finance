@@ -347,6 +347,23 @@ def seed_ai(db_path: str) -> None:
             store.skip_review(key)
 
 
+# 2026-11-28: Home's "Were you away …?" opens its card (a tap that did
+# nothing on her iPhone), and Skip there takes it off Home for good. The AI
+# seed, with For you down to the trip.
+HOME_TRIP = "testHomeTripOpensItsCard"
+
+
+def seed_home_trip(db_path: str) -> None:
+    from finance import worth_a_look as wal
+    from finance.store import Store
+    seed_ai(db_path)
+    store = Store(db_path)
+    today = date.today()
+    for it in wal.candidates(store, today):
+        if it["kind"] != "trip":
+            wal._set_state(store, it["id"], "not_now", today)
+
+
 # THL-309 (engBOT's SmartSortingUITests): Pearl sorts for you on Rules, a
 # pattern she said yes to whose last row Smart sorted with Claude's words,
 # and Smart's picks for the low-confidence guesses (a fake model, in the
@@ -509,6 +526,9 @@ def main() -> int:
                     subprocess.run(["xcrun", "simctl", "uninstall", udid, "com.mariapapadimitriou.pearl"], capture_output=True)
                 elif journey == AI:
                     seed_ai(db_path)
+                    subprocess.run(["xcrun", "simctl", "uninstall", udid, "com.mariapapadimitriou.pearl"], capture_output=True)
+                elif journey == HOME_TRIP:
+                    seed_home_trip(db_path)
                     subprocess.run(["xcrun", "simctl", "uninstall", udid, "com.mariapapadimitriou.pearl"], capture_output=True)
                 elif journey == CALM:
                     seed_calm(db_path)

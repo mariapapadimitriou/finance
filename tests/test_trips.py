@@ -136,7 +136,75 @@ class TestAsking:
         [ask] = client.get("/api/trips/asks").get_json()["asks"]
         assert client.post(f"/api/trips/asks/{ask['id']}/skip").status_code == 200
         assert client.get("/api/trips/asks").get_json()["asks"] == []
-        assert client.post(f"/api/trips/asks/{ask['id']}/skip").status_code == 404
+        # Again (a card she still had open): still never again, nothing new.
+        assert client.post(f"/api/trips/asks/{ask['id']}/skip").status_code == 200
+        assert trips._skipped(client.st) == [[ask["start"], ask["end"]]]
+        assert client.post("/api/trips/asks/not-dates/skip").status_code == 404
+
+    def test_a_card_whose_dates_moved_still_answers(self, client):
+        """2026-11-28: a late charge stretched the trip by a day after Home
+        showed it; Yes and Skip on the card she saw still answer it."""
+        home(client)
+        away(client, flight=False)
+        [ask] = client.get("/api/trips/asks").get_json()["asks"]
+        add(client, tx("LATE CAFE", 5.0, (date.fromisoformat(ask["end"]) + timedelta(days=1)).isoformat(),
+                       city="Montréal"))
+        [now] = client.get("/api/trips/asks").get_json()["asks"]
+        assert now["id"] != ask["id"]
+        r = client.post(f"/api/trips/asks/{ask['id']}/yes")
+        assert r.status_code == 200 and r.get_json()["trip"]["name"] == "Trip to Montréal"
+
+    def test_skip_after_it_is_gone_still_never_asks_again(self, client):
+        home(client)
+        away(client, flight=False)
+        [ask] = client.get("/api/trips/asks").get_json()["asks"]
+        trips._skip_dates(client.st, "2000-01-01", "2000-01-02")          # unrelated
+        assert client.post(f"/api/trips/asks/{ask['id']}/skip").status_code == 200
+        assert client.get("/api/trips/asks").get_json()["asks"] == []
+
+
+class TestTrips2:
+    """trips@2 (2026-11-28): a trip she never went on. Each way @1 could ask
+    wrongly (tests/eval/fixtures/trips_*.json), on its own."""
+
+    def test_a_ride_the_bank_calls_travel_is_no_flight(self, client):
+        home(client)
+        away(client, flight=False, city="")
+        ride = tx("QUICKRIDE TRIP", 18.4, day(41), category="Travel")
+        ride.raw["issuer_category"] = "Travel / Taxi"
+        add(client, ride)
+        assert trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat()) == []
+
+    def test_online_head_offices_are_not_away(self, client):
+        home(client)
+        rows = []
+        for i, city in enumerate(["Seattle", "San Francisco", "Ottawa", "Vancouver", "Calgary"]):
+            t = tx(f"SHOP NUMBER {i}", 20.0 + i, day(40 - i // 2), city=city)
+            t.raw["channel"] = "online"
+            rows.append(t)
+        add(client, *rows)
+        assert trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat()) == []
+
+    def test_away_in_one_city_at_a_few_places(self, client):
+        """Four cities, one row each, is not being away somewhere."""
+        home(client)
+        add(client, *[tx(f"PLACE {i}", 20.0, day(40 - i // 2), city=c)
+                      for i, c in enumerate(["Halifax", "Calgary", "Regina", "Victoria"])])
+        assert trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat()) == []
+
+    def test_most_days_at_home_is_no_trip(self, client):
+        home(client)
+        away(client, flight=False, fees=True, city="")
+        add(client, *[tx("CORNER GROCER", 9.0, day(n), city="Toronto") for n in (40, 39, 38, 37)])
+        assert trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat()) == []
+
+    def test_a_flight_weeks_ahead_with_only_new_places(self, client):
+        home(client)
+        away(client, flight=False, city="")
+        add(client, tx("AIR CANADA", 318.2, day(52), category="Travel"))
+        assert trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat()) == []
+        add(client, tx("WESTJET", 210.0, day(41), category="Travel"))        # the day before: a trip
+        assert len(trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat())) == 1
 
 
 class TestMakingAndChanging:

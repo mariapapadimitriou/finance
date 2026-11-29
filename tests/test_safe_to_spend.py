@@ -292,6 +292,13 @@ class TestTheEndpoint:
         monkeypatch.setattr(api, "_today_iso", lambda: TODAY.isoformat())
         with app.test_client() as c:
             body = c.get("/api/home").get_json()
+            months = {m["month"]: m for m in c.get("/api/transactions/months").get_json()["months"]}
         assert body["month"] == "2026-10"
+        # October 2026 is before the carry starts (2026-11): September's
+        # Leftover stays in September, its own result.
+        rows = {r["key"]: r["amount"] for r in body["safe_to_spend"]["rows"]}
+        assert "from_last_month" not in rows
+        assert months["2026-09"]["left"] == pytest.approx(
+            months["2026-09"]["income"] - months["2026-09"]["spent"] - months["2026-09"]["saved"], abs=0.011)
         assert body["safe_to_spend"]["amount"] == 642.18
         assert body["safe_to_spend"]["days_left"] == 23

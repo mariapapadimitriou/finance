@@ -359,6 +359,84 @@ def _needs_a_look(st):
     return looking, mark
 
 
+# The release month of the Leftover carry (product owner, 2026-11-29): no
+# history from before it piles in. October 2026, so November, the launch
+# month, gets October's own Leftover (pay that landed on Oct 30 among it).
+# A new user starts from her own first month instead, when that is later.
+CARRY_RELEASE_MONTH = "2026-10"
+
+
+def _carry_from(st, first: str) -> str:
+    """The month the Leftover starts carrying from, kept in the "carry_from"
+    setting so it doesn't shift as history comes in: the later of the
+    release month and her first month. Start over clears it, so it starts
+    afresh from the history that comes back."""
+    kept = st.setting("carry_from")
+    if kept:
+        return str(kept)
+    start = max(CARRY_RELEASE_MONTH, first)
+    # Not while a bank's history is still coming in (after Start over or a
+    # new link): her first month isn't known yet.
+    if st.setting(st.HISTORY_PENDING_KEY) not in (None, "", "{}") and st.plaid_history_pending():
+        return start
+    try:
+        from flask import after_this_request, g, has_request_context
+    except ImportError:                                           # pragma: no cover
+        has_request_context = lambda: False                       # noqa: E731
+    if not has_request_context():
+        st.set_setting("carry_from", start)
+        return start
+    # Kept once the answer is ready: a write now would make the rest of
+    # this request work everything out again.
+    if not g.get("_carry_from_kept"):
+        g._carry_from_kept = True
+
+        @after_this_request
+        def _keep(response):
+            if not st.setting("carry_from"):
+                st.set_setting("carry_from", start)
+            return response
+    return start
+
+
+def _month_results(st, txns) -> dict[str, dict]:
+    """Each month's result, the one Leftover the month picker and Home's
+    From last month share (2026-11-28): {month: {income, spent, saved,
+    left, carries}}, oldest first and every month from her first, empty
+    ones too.
+
+    left = came in - spent (bills among it) - moved to savings. From the
+    carry's start month (`_carry_from`, 2026-11-29) on, it adds what the
+    month before left, so a surplus or a deficit keeps running; `carries`
+    says so. Months before it are their own result, and the start month
+    carries nothing in. Money already moved to savings is out of it, and pay
+    that came early counts in the month it landed, once."""
+    from .memo import remember_for
+    return remember_for(txns, ("month_results", st.path, st.url, st.schema),
+                        lambda: _compute_month_results(st, txns))
+
+
+def _compute_month_results(st, txns) -> dict[str, dict]:
+    from . import txlist
+    rows = _txlist_rows(st)
+    seen = sorted({t.date[:7] for t, _ in rows})
+    out: dict[str, dict] = {}
+    if not seen:
+        return out
+    start = _carry_from(st, seen[0])
+    m, carry = seen[0], 0.0
+    while m <= seen[-1]:
+        tot = txlist.totals(txlist.select(rows, month=m))
+        saved = round(_invested_in(txns, m), 2)
+        left = round(tot["income"] - tot["spent"] - saved + (carry if m > start else 0.0), 2)
+        out[m] = {"income": tot["income"], "spent": tot["spent"], "saved": saved, "left": left,
+                  "rows": tot["count"], "carries": m >= start}
+        carry = left
+        y, mo = int(m[:4]), int(m[5:7])
+        m = f"{y + mo // 12}-{mo % 12 + 1:02d}"
+    return out
+
+
 @bp.get("/transactions/months")
 def transactions_months():
     """T-47 Choose a month (G1-Months, TEST-41): each month's result in one
@@ -368,21 +446,20 @@ def transactions_months():
     This month, once Home has an Allowance, `left` is Home's Left (the tap
     audit, 2026-11-26: the picker said "Leftover $1,851 so far" beside the
     tab's "Left $7,622"): what the Allowance has left, negative when over,
-    with `allowance: true`. Past months keep came in - spent - saved."""
+    with `allowance: true`. Past months are `_month_results`: came in -
+    spent - saved, plus what the month before left (2026-11-28), the same
+    Leftover Home carries into the next month as From last month."""
     from datetime import date as _date
-    from . import txlist
     st = store()
-    rows = _txlist_rows(st)
     every = st.all_transactions()
-    months = sorted({t.date[:7] for t, _ in rows}, reverse=True)[:24]
+    results = _month_results(st, every)
+    months = sorted((m for m, r in results.items() if r["rows"]), reverse=True)[:24]
     today = _date.fromisoformat(_today_iso())
     sts = _home_sts(st, every, today)
     out = []
     for m in months:
-        tot = txlist.totals(txlist.select(rows, month=m))
-        saved = round(_invested_in(every, m), 2)
-        row = {"month": m, "income": tot["income"], "spent": tot["spent"], "saved": saved,
-               "left": round(tot["income"] - tot["spent"] - saved, 2), "allowance": False}
+        row = {**{k: v for k, v in results[m].items() if k not in ("rows", "carries")},
+               "month": m, "allowance": False}
         if m == sts.get("month") and sts.get("state") in ("ok", "over"):
             row["left"] = (-sts["over_by"] if sts["state"] == "over"
                            else sts.get("shown") if sts.get("shown") is not None else sts["amount"])
@@ -3438,14 +3515,23 @@ def _compute_home_sts(st, txns, today, debts: dict | None = None) -> dict:
         debt_bills=debt_math.bills(debts["debts"], txns, today,
                                    safe_to_spend.recurring_bills(txns, today)),
         confirm=income_bills.load(st),
-        # From last month (decision 4) is worked out in compute.
-
+        # From last month (2026-11-28): last month's Leftover, as the
+        # month picker has it.
+        leftover=_last_month_left(st, txns, today),
         moved_to_savings=savings.put_away_month(st, txns, today.strftime("%Y-%m")),
         # Your plan, only once she uses it (YP-02): {} until then.
         plan=your_plan.in_use(your_plan.load(st)),
         # Her savings % from set-up (O-10s) is set aside automatically.
         saving_rate=st.float_setting("savings_rate", 0.0),
     )
+
+
+def _last_month_left(st, txns, today) -> float | None:
+    """Last month's Leftover (`_month_results`), or None before her history
+    or before the carry starts (only its refunds and late charges come in)."""
+    last = (today.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+    got = _month_results(st, txns).get(last) or {}
+    return got["left"] if got.get("carries") else None
 
 
 def _recommendations(st, txns, today, sts: dict, usual: dict) -> list[dict]:
