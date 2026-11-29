@@ -347,10 +347,15 @@ def _trips(ctx: _Ctx, review: dict) -> list[dict]:
         if c["end"] < recent:
             continue
         where = f"in {c['place']}" if c.get("place") else "away"
-        out.append(_item(f"trip:{c['id']}", "trip", "yes",
-                         f"Were you {where} {_span(c['start'], c['end'])}?", "trip", "rose",
-                         target={"screen": "trip", "id": c["id"], "name": c.get("name") or None},
-                         rank=-(date.fromisoformat(c["end"]).toordinal())))
+        it = _item(f"trip:{c['id']}", "trip", "yes",
+                   f"Were you {where} {_span(c['start'], c['end'])}?", "trip", "rose",
+                   target={"screen": "trip", "id": c["id"], "name": c.get("name") or None},
+                   rank=-(date.fromisoformat(c["end"]).toordinal()))
+        # The question itself, as Quick sort asks it (2026-11-28): a tap
+        # opens this card at once, with no second read that could come back
+        # without it (a tap that did nothing on her iPhone).
+        it["trip"] = c
+        out.append(it)
     return out
 
 

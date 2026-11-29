@@ -28,6 +28,11 @@ struct WorthItem: Decodable, Identifiable, Hashable {
     var no: String? = nil
     /// What a tap on the row opens: its fact card and the same two answers.
     var sheet: Sheet? = nil
+    /// TR-01 (2026-11-28): a trip item's question, as Quick sort asks it, so
+    /// a tap opens its card at once. Lenient: a card it can't read never
+    /// takes the item with it (the tap then asks the server).
+    var tripAsk: Lenient<TripAsk>? = nil
+    var trip: TripAsk? { tripAsk?.value }
 
     /// WL-20 / WL-21's sheet (`.card.fact`): the caps, the figure, its line,
     /// a now-vs-before bar for a price rise, and a note for a subscription.
@@ -62,7 +67,10 @@ struct WorthItem: Decodable, Identifiable, Hashable {
         }
     }
 
-    enum CodingKeys: String, CodingKey { case id, kind, tier, title, amount, icon, tone, yes, ack, target, sub, no, sheet }
+    enum CodingKeys: String, CodingKey {
+        case id, kind, tier, title, amount, icon, tone, yes, ack, target, sub, no, sheet
+        case tripAsk = "trip"
+    }
 
     /// The line icon (SF Symbols for the boards' line icons).
     var symbol: String {

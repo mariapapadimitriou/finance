@@ -243,6 +243,9 @@ def map_plaid_transaction(item: dict, accounts: dict | None = None) -> Transacti
              "merchant_entity_id": item.get("merchant_entity_id") or "",
              "category_confidence": str(plaid_cat.get("confidence_level") or ""),
              "pending_id": item.get("pending_transaction_id") or "",
+             # Trips (trips@2): "online", "in store" or "other"; an online
+             # order's city is the shop's head office, not where she was.
+             "channel": str(item.get("payment_channel") or ""),
              # Trips (TR-01): the city, when Plaid knows where it was.
              "city": str(((item.get("location") or {}).get("city")) or "").strip()},
     )
