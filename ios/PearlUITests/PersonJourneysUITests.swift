@@ -1133,6 +1133,38 @@ final class PersonJourneysUITests: XCTestCase {
         }
     }
 
+    /// PR-Chat (2026-11-28): the Pearl tab only answers. PR-01's starters
+    /// and nothing Pearl found, PR-02's answer, the + and its Start a new
+    /// chat? sheet, then PR-03: Tell Pearl what you did, the Quick sort card
+    /// with the message field stepped aside, answered Yes. Light, then dark.
+    func testPearlTabRefresh() {
+        for scheme in ["light", "dark"] {
+            launch(scheme)
+            tap(app.tabBars.buttons["Pearl"], "the Pearl tab")
+            if app.buttons["ask-turn-on"].waitForExistence(timeout: 10) {
+                tap(app.buttons["ask-turn-on"], "Turn on Ask Pearl")
+            }
+            XCTAssertTrue(app.buttons["ask-example-0"].waitForExistence(timeout: 15), "No Try asking")
+            XCTAssertTrue(app.buttons["chat-starter-tell"].exists, "No Tell Pearl what you did")
+            XCTAssertFalse(app.buttons["chat-yes"].exists, "A card Pearl found on the empty state")
+            step("PR-01 \(scheme) empty")
+            tap(app.buttons["ask-example-0"], "How's this month going?")
+            step("PR-02 \(scheme) answer", settle: 3)
+            tap(app.buttons["chat-new"].firstMatch, "the + for a new chat")
+            step("PR-01 \(scheme) new chat sheet", settle: 1)
+            tap(app.buttons.matching(NSPredicate(format: "label == 'New chat' AND identifier != 'chat-new'")).firstMatch,
+                "the sheet's New chat")
+            tap(app.buttons["chat-starter-tell"], "Tell Pearl what you did")
+            app.textFields["chat-composer"].typeText("went out for dinner this week")
+            tap(app.buttons["chat-send"], "Send")
+            XCTAssertTrue(app.buttons["chat-yes"].waitForExistence(timeout: 15), "No Quick sort card")
+            XCTAssertFalse(app.textFields["chat-composer"].exists, "The message field stays while she answers")
+            step("PR-03 \(scheme) tell pearl card", settle: 1)
+            tap(app.buttons["chat-yes"], "Yes")
+            step("PR-03 \(scheme) after yes", settle: 1)
+        }
+    }
+
     /// Ask Pearl in the composer, and send.
     private func ask(_ words: String) {
         let field = app.textFields["chat-composer"]

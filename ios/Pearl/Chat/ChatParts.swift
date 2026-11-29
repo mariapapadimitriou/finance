@@ -1,13 +1,14 @@
 import SwiftUI
 
-// A+ G7 (REDESIGN-14; Claude Design boards AP-Chat, G7-Chat, G7-Tell,
-// G7-TellMore, G7-Confirm, G7-Unavailable): the pieces every chat screen is
-// made of. Her words in a blush bubble on the right, Pearl's in plain 17 pt
-// lines on the left, cards on the A+ card. Each is a small view of its own:
-// the chat's bodies stay small on the stack (check_stack.py).
+// A+ G7 (REDESIGN-14; Claude Design boards AP-Chat, G7-*, and since
+// 2026-11-28 PR-Chat): the pieces every chat screen is made of, in the
+// app's own colours. Her words in a neutral grey bubble on the right,
+// Pearl's in plain 17 pt lines on the left, cards on the A+ card. Each is a
+// small view of its own: the chat's bodies stay small on the stack
+// (check_stack.py).
 
-/// Her words: right, blush, 18 pt corners with the bottom right tucked to 4,
-/// at most about four fifths of the width (G7: `you`).
+/// Her words (PR-02, ask.css `.you2`): right, the neutral `chip` grey, 18 pt
+/// corners, ink, at most about four fifths of the width, 20 under the top.
 struct ChatYou: View {
     let text: String
 
@@ -16,34 +17,11 @@ struct ChatYou: View {
             .font(Nacre.body).foregroundColor(Pearl.ink)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 14).padding(.vertical, 10)
-            .background(ChatBubbleShape().fill(Pearl.bubble))
-            .padding(.leading, 72)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(APlus.chip))
+            .padding(.leading, 64)
             .frame(maxWidth: .infinity, alignment: .trailing)
-            .padding(.top, 14)
+            .padding(.top, 20)
             .accessibilityLabel("You: \(text)")
-    }
-}
-
-/// 18 pt corners, the bottom right 4 (iOS 16 has no uneven rounded rectangle).
-struct ChatBubbleShape: Shape {
-    func path(in r: CGRect) -> Path {
-        let big = min(18, r.height / 2), small: CGFloat = 4
-        var p = Path()
-        p.move(to: CGPoint(x: r.minX + big, y: r.minY))
-        p.addLine(to: CGPoint(x: r.maxX - big, y: r.minY))
-        p.addArc(center: CGPoint(x: r.maxX - big, y: r.minY + big), radius: big,
-                 startAngle: .degrees(-90), endAngle: .degrees(0), clockwise: false)
-        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - small))
-        p.addArc(center: CGPoint(x: r.maxX - small, y: r.maxY - small), radius: small,
-                 startAngle: .degrees(0), endAngle: .degrees(90), clockwise: false)
-        p.addLine(to: CGPoint(x: r.minX + big, y: r.maxY))
-        p.addArc(center: CGPoint(x: r.minX + big, y: r.maxY - big), radius: big,
-                 startAngle: .degrees(90), endAngle: .degrees(180), clockwise: false)
-        p.addLine(to: CGPoint(x: r.minX, y: r.minY + big))
-        p.addArc(center: CGPoint(x: r.minX + big, y: r.minY + big), radius: big,
-                 startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
-        p.closeSubpath()
-        return p
     }
 }
 
@@ -59,46 +37,6 @@ struct ChatLine: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4).padding(.top, top)
-    }
-}
-
-/// G7-Tell-r (PC-05, PC-06): after the first card, her sentence cut short in
-/// muted 15 pt, "2 of 7" in 15 semibold, then one 8 pt dash per card, lit for
-/// the ones behind her (A+ `streak`: 4 apart, the gradient on).
-struct ChatDeckProgress: View {
-    let title: String
-    let done: Int
-    let total: Int
-
-    private var count: String { "\(done + 1) of \(total)" }
-
-    var body: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 10) {
-                Text(title)
-                    .font(Nacre.subheadline).foregroundColor(Pearl.muted)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-                Text(count)
-                    .font(.custom("Figtree-SemiBold", size: 15, relativeTo: .subheadline))
-                    .foregroundColor(Pearl.ink)
-                    .monospacedDigit()
-            }
-            HStack(spacing: 4) {
-                ForEach(0..<max(total, 1), id: \.self) { i in
-                    Capsule()
-                        .fill(i < done
-                              ? AnyShapeStyle(LinearGradient(colors: [APlus.streakFrom, APlus.streakTo],
-                                                             startPoint: .leading, endPoint: .trailing))
-                              : AnyShapeStyle(APlus.trackSoft))
-                        .frame(height: 8)
-                }
-            }
-        }
-        .padding(.horizontal, 4).padding(.top, 14)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title.isEmpty ? count : "\(title), \(count)")
-        .accessibilityIdentifier("chat-deck-progress")
     }
 }
 
@@ -134,22 +72,6 @@ struct ChatErrorLine: View {
     }
 }
 
-/// The 36 pt round icon on `action-wash` (kit `ic`); 40 on blush for the starters.
-struct ChatIcon: View {
-    let symbol: String
-    var size: CGFloat = 36
-    var blush = false
-    var danger = false
-
-    var body: some View {
-        Image(systemName: symbol).font(.system(size: 17, weight: .medium))
-            .foregroundColor(danger ? Pearl.danger : Pearl.action)
-            .frame(width: size, height: size)
-            .background(Circle().fill(blush ? Pearl.bubble : (danger ? Pearl.danger : Pearl.action).opacity(0.1)))
-            .accessibilityHidden(true)
-    }
-}
-
 /// The nacre ring round a face: 44 pt, initials 15 (kit `ring sm`); 56 with 17.
 struct ChatRing: View {
     let name: String
@@ -174,58 +96,9 @@ struct ChatRing: View {
     }
 }
 
-/// The confirming card (kit `qcard`): radius 28, the overline in rose caps,
-/// the ring, who, how much in Fraunces, when, the question in Fraunces,
-/// then a line and whatever the card adds (PC-06's pill).
-struct ChatQuestionCard<Extra: View>: View {
-    let over: String
-    let face: String
-    var trip = false
-    let name: String
-    let amount: String
-    var amountTone: Color = Pearl.ink
-    let line: String
-    let question: String
-    var sub: String? = nil
-    @ViewBuilder var extra: () -> Extra
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Text(over.uppercased())
-                .font(.custom("Figtree-SemiBold", size: 12, relativeTo: .caption)).tracking(1.2)
-                .foregroundColor(Pearl.action)
-                .multilineTextAlignment(.center)
-            ChatRing(name: face, trip: trip).padding(.top, 12)
-            Text(name).font(Nacre.body).foregroundColor(Pearl.ink)
-                .multilineTextAlignment(.center).lineLimit(2)
-                .padding(.top, 8)
-            Text(amount)
-                .font(.custom("Fraunces-SemiBold", size: 32, relativeTo: .largeTitle))
-                .foregroundColor(amountTone)
-                .lineLimit(1).minimumScaleFactor(0.5)
-            Text(line).font(Nacre.footnote).foregroundColor(Pearl.muted)
-                .multilineTextAlignment(.center).lineLimit(2)
-            Text(question)
-                .font(.custom("Fraunces-SemiBold", size: 22, relativeTo: .title2)).foregroundColor(Pearl.ink)
-                .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7)
-                .padding(.top, 10)
-            if let sub = sub {
-                Text(sub).font(Nacre.subheadline).foregroundColor(Pearl.muted)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 6)
-            }
-            extra()
-        }
-        .padding(.horizontal, 18).padding(.vertical, 20)
-        .frame(maxWidth: .infinity)
-        .background(APCardSurface(radius: 28))
-        .padding(.top, 14)
-    }
-}
-
-/// G7-Chat's "working it out": three rose dots in a card-coloured pill,
-/// the note under them. The dots take turns (still with Reduce Motion).
+/// G7-Chat's "working it out": three muted grey dots in a card-coloured
+/// pill (PR-Chat), the note under them. The dots take turns (still with
+/// Reduce Motion).
 struct ChatWorking: View {
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -235,7 +108,7 @@ struct ChatWorking: View {
                 let step = still ? 0 : Int(context.date.timeIntervalSinceReferenceDate / 0.35) % 3
                 HStack(spacing: 5) {
                     ForEach(0..<3, id: \.self) { i in
-                        Circle().fill(Pearl.action)
+                        Circle().fill(Pearl.muted)
                             .opacity([1, 0.6, 0.3][(i - step + 3) % 3])
                             .frame(width: 7, height: 7)
                     }
@@ -251,8 +124,8 @@ struct ChatWorking: View {
     }
 }
 
-/// One starter on PC-03 (AP-Chat): the icon on blush, 17 semibold, a line
-/// under it when it has one, the chevron. At least 60 high.
+/// One starter on PR-01 (kit `.row`): the app's standard disc, 17 ink, a
+/// line under it when it has one, the chevron. At least 64 high.
 struct ChatStarterRow: View {
     let symbol: String
     let title: String
@@ -260,9 +133,9 @@ struct ChatStarterRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            ChatIcon(symbol: symbol, size: 40, blush: true)
+            APIcon(symbol: symbol)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(Nacre.headline).foregroundColor(Pearl.ink)
+                Text(title).font(Nacre.body).foregroundColor(Pearl.ink)
                 if let sub = sub {
                     Text(sub).font(Nacre.subheadline).foregroundColor(Pearl.muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -272,7 +145,7 @@ struct ChatStarterRow: View {
             ChatChevron()
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
-        .frame(minHeight: 60)
+        .frame(minHeight: 64)
         .contentShape(Rectangle())
     }
 }
@@ -306,6 +179,17 @@ struct ChatKeyValue: View {
     }
 }
 
+/// The app's standard disc (A+ `.icon`, `APIcon`), rose or, for a removal,
+/// danger. The trip pages use it too.
+struct ChatIcon: View {
+    let symbol: String
+    var danger = false
+
+    var body: some View {
+        APIcon(symbol: symbol, tone: danger ? Pearl.danger : Pearl.action)
+    }
+}
+
 /// A card with an icon, a title and a line (G7-Confirm's plan card).
 struct ChatIconCard: View {
     let symbol: String
@@ -314,7 +198,7 @@ struct ChatIconCard: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            ChatIcon(symbol: symbol)
+            APIcon(symbol: symbol)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(Nacre.headline).foregroundColor(Pearl.ink)
                     .fixedSize(horizontal: false, vertical: true)

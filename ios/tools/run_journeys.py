@@ -503,7 +503,7 @@ def main() -> int:
                     seed_older(db_path)
                 elif journey and journey.startswith(FEWER):
                     seed_fewer(db_path)
-                elif journey == ASK:
+                elif journey in (ASK, "testPearlTabRefresh"):
                     seed_ask(db_path)
                     # PC-24 shows on a first open: nothing the app kept.
                     subprocess.run(["xcrun", "simctl", "uninstall", udid, "com.mariapapadimitriou.pearl"], capture_output=True)

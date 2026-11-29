@@ -45,8 +45,10 @@ class TestChatLooksLikeG7(unittest.TestCase):
         self.core = code(read("Chat", "ChatCore.swift"))
 
     def test_her_words_in_a_bubble_pearls_in_lines(self):
+        # PR-Chat (2026-11-28): her question in a neutral grey bubble, never blush.
         self.assertIn("struct ChatYou", self.parts)
-        self.assertIn("ChatBubbleShape().fill(Pearl.bubble)", self.parts)
+        self.assertIn("RoundedRectangle(cornerRadius: 18, style: .continuous).fill(APlus.chip)", self.parts)
+        self.assertNotIn("Pearl.bubble", self.parts)
         self.assertIn("struct ChatLine", self.parts)
 
     def test_old_nacre_card_styles_are_gone(self):
@@ -56,17 +58,24 @@ class TestChatLooksLikeG7(unittest.TestCase):
                 self.assertNotIn(old, src)
 
     def test_one_card_at_a_time_skip_and_yes(self):
-        self.assertIn('Button("Skip", action: skip)', self.cards)
-        self.assertIn('Button("Yes", action: yes)', self.cards)
-        self.assertIn("APPrimaryButtonStyle()", self.cards)
+        # PR-03: the exact Quick sort card and its circles (QuickSortParts.swift).
+        self.assertIn('QuickSortRoundButton(symbol: "forward", label: "Skip", filled: false, action: skip)', self.cards)
+        self.assertIn('QuickSortRoundButton(symbol: "checkmark", label: "Yes", filled: true, action: yes)', self.cards)
+        self.assertIn("QuickSortCardContent(", self.cards)
+        self.assertIn(".modifier(QuickSortCardFace())", self.cards)
+        self.assertIn("ChatWords.fromWhatYouSaid", self.cards)
         self.assertNotIn("Yes to all", self.cards)
-        self.assertIn("ChatQuestionCard(", self.cards)
-        self.assertIn("APCardSurface(radius: 28)", self.parts)
+        self.assertNotIn("ChatSortCard", self.cards)
+        self.assertNotIn("ChatQuestionCard", self.parts)
 
-    def test_trip_question_names_the_place(self):
+    def test_no_trip_or_pattern_cards_in_the_chat(self):
+        # PR-Chat: the tab only answers; trips and patterns stay in Quick sort and on Home.
+        for src in (self.cards, self.core, self.view):
+            for gone in ["case trip(TripAsk)", "case pattern(PatternAsk)", "ChatAsks", "api/chat/asks",
+                         "tools.trips()", "case .trips"]:
+                self.assertNotIn(gone, src)
+        # Quick sort still asks "Were you in Montréal?" with these words.
         self.assertIn('"Were you in \\(place)?"', self.core)
-        self.assertNotIn('Text("A trip?")', self.cards)
-        self.assertIn("ChatWords.tripQuestion(t)", self.cards)
 
     def test_composer_well_with_send_arrow(self):
         self.assertIn('"arrow.up"', self.view)
@@ -91,14 +100,12 @@ class TestUndoInChat(unittest.TestCase):
         self.cards = code(read("Chat", "ChatCards.swift"))
         self.core = code(read("Chat", "ChatCore.swift"))
 
-    def test_toast_after_set_it_and_a_trip(self):
+    def test_toast_after_set_it(self):
         self.assertIn("app.say(u.toast) { try await engine.undo(u, tap: UserTap(\"undo\")) }", self.cards)
         self.assertEqual(self.cards.count("ChatToast.offer("), 2)
         self.assertIn('case .plan(let category, _): return "\\(category) plan set"', self.core)
-        self.assertIn('case .trip(_, let name): return "\\(name) made"', self.core)
 
     def test_undo_only_through_the_executor(self):
-        self.assertIn('query: ["undo": "1"]', self.core)
         executor = re.search(r"^struct ChatExecutor \{(.*?)^\}", self.core, re.S | re.M).group(1)
         self.assertIn("func undo(_ u: ChatUndo, tap: UserTap)", executor)
 

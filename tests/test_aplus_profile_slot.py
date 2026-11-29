@@ -136,12 +136,16 @@ class TestHeadersLevelWithIt(unittest.TestCase):
     def test_pearl_tab(self):
         chat = code(read("Chat", "PearlChatView.swift"))
         top = chat[chat.index("private struct ChatTop"):chat.index("private struct ChatReply")]
-        self.assertEqual(top.count(".padding(.top, ProfileSlot.top)"), 2)  # large and inline
-        # New chat on the left, clear of the circle on the right.
-        self.assertLess(top.index('Button("New chat"'), top.index("Spacer()"))
+        # PR-Chat: the large title on every screen, on the circle's line.
+        self.assertEqual(top.count(".padding(.top, ProfileSlot.top)"), 1)
+        # + for a new chat at the top right, Cash flow's add button, clear of the circle.
+        self.assertIn('CFGlassButton(label: "New chat", action: newChat)', top)
+        self.assertIn('Image(systemName: "plus")', top)
+        self.assertIn(".padding(.trailing, ProfileSlot.clearance + 2)", top)
         self.assertIn('.accessibilityIdentifier("chat-new")', top)
-        # Before you ask and Ask Pearl is off keep the large title, so the circle too.
-        self.assertIn("private var largeTitle: Bool { gate != .on || isStart }", chat)
+        self.assertNotIn("Pearl.link", top)
+        # Before you ask and Ask Pearl is off: no + (nothing to start again).
+        self.assertIn("ChatTop(newChat: gate == .on ? { askingNewChat = true } : nil)", chat)
 
 
 if __name__ == "__main__":

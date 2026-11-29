@@ -15,6 +15,8 @@ TX = ROOT / "ios/Pearl/Views/Transactions"
 TV = (TX / "TransactionsView.swift").read_text()
 SCROLL = (TX / "CashFlowScroll.swift").read_text()
 QS = (ROOT / "ios/Pearl/Views/Review/QuickSortView.swift").read_text()
+# The card and its circles, shared with the Pearl tab's cards (PR-Chat, 2026-11-28).
+QSP = (ROOT / "ios/Pearl/Views/Review/QuickSortParts.swift").read_text()
 HOME = (ROOT / "ios/Pearl/Views/Home/HomeView.swift").read_text()
 
 
@@ -199,11 +201,13 @@ def test_home_needs_a_look_has_the_streak():
 
 def test_quick_sort_cards_are_one_size_and_never_grow():
     assert "static func cardHeight(room: CGFloat) -> CGFloat { min(420, max(room - 24, 280)) }" in QS
-    face = QS[QS.index("private struct CardFace: ViewModifier"):][:1200]
-    assert ".frame(height: height)" in face and ".clipped()" in face
+    face = QSP[QSP.index("struct QuickSortCardFace: ViewModifier"):][:1600]
+    assert ".frame(height: height).clipped()" in face
+    assert "static let defaultValue: CGFloat? = 420" in QSP
     card = QS[QS.index("    private func card(_ ask: Ask) -> some View {"):QS.index("    private func cardHint(")]
-    assert "lineLimit(3)" not in card
-    assert "Text(t.name).font(Nacre.body).foregroundColor(Pearl.ink)\n                .lineLimit(1)" in card
+    assert "lineLimit(3)" not in card and "QuickSortCardContent(" in card
+    content = QSP[QSP.index("struct QuickSortCardContent"):QSP.index("struct QuickSortAmount")]
+    assert "Text(name).font(Nacre.body).foregroundColor(Pearl.ink)\n                .lineLimit(1)" in content
 
 
 def test_quick_sort_circles_keep_their_voiceover_words():
@@ -211,8 +215,9 @@ def test_quick_sort_circles_keep_their_voiceover_words():
     buttons = QS[QS.index("    @ViewBuilder private var buttons: some View {"):QS.index("    /// QS-SAME: the circles' size.")]
     for label in ('label: "Skip"', 'label: "No"', '"Yes" : "Answer"'):
         assert label in buttons, label
-    assert ".font(.system(size: 22, weight: .semibold))" in buttons
-    assert ".frame(minWidth: 68, minHeight: 44)" in buttons
+    circle = QSP[QSP.index("struct QuickSortRoundButton"):]
+    assert ".font(.system(size: 22, weight: .semibold))" in circle
+    assert ".frame(minWidth: 68, minHeight: 44)" in circle
     assert "APSecondaryButtonStyle" not in buttons
     # No toast in Quick sort since 2026-11-20: Undo is at the card's top right.
     assert "toastLift" not in QS and 'accessibilityIdentifier("quick-sort-undo")' in QS

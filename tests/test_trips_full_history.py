@@ -184,11 +184,9 @@ class TestQuestions:
         keys = client.get("/api/quick-sort?all=1").get_json()["keys"]
         trip_keys = [k for k in keys if k.startswith("trip:")]
         assert trip_keys == [a["key"] for a in review["trip_asks"]]
-        # Home's count leaves them out (TEST-35); chat has the same four.
+        # Home's count leaves them out (TEST-35). The Pearl tab asks none (PR-Chat).
         listed = review["count"] - len(review["trip_asks"]) - len(review["pattern_asks"])
         assert client.get("/api/home").get_json()["review_count"] == listed
-        assert [t["id"] for t in client.get("/api/chat/asks").get_json()["trips"]] == \
-               [a["id"] for a in review["trip_asks"]]
 
     def test_worth_a_look_only_has_the_recent_one(self, client):
         load(client)
@@ -201,7 +199,6 @@ class TestQuestions:
         load(client)
         ps.switched_on(client.st)
         client.get("/api/review")
-        client.get("/api/chat/asks")
         assert trips.all_trips(client.st) == {}
 
 

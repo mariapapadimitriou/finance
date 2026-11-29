@@ -217,7 +217,6 @@ class TestNothingChangesUntilSheConfirms:
         client.post("/api/chat/tell", json={"text": "nothing"})
         client.post("/api/chat/spending", json={"text": "what did I spend eating out this month"})
         client.get("/api/chat/subscriptions")
-        client.get("/api/chat/asks")
         client.post("/api/chat/plan", json={"text": "make me a plan for eating out"})
         assert dump(client) == before
 
@@ -326,34 +325,16 @@ class TestSubscriptions:
         assert r["line"].startswith("You have 1 subscription, about $17 a month")
 
 
-# ── Trips and patterns stay one pending state with Quick sort (PC-08, PC-09) ─
+# ── The start: nothing Pearl found (PR-Chat, 2026-11-28) ────────────────
 
-class TestAsks:
-    def test_off_until_pearl_sorts_for_you(self, client):
-        r = client.get("/api/chat/asks").get_json()
-        assert r == {"patterns": [], "trips": []}
-        assert client.get("/api/chat").get_json()["suggest"] is False
-
-    def test_same_cards_as_quick_sort_and_one_answer_clears_both(self, client):
+class TestStart:
+    def test_the_tab_only_answers(self, client):
+        """The Pearl tab never prompts first: no trip or pattern cards, no
+        "has a suggestion". They stay in Quick sort and on Home."""
         ps.switched_on(client.st)
-        joint = [Transaction(date=(TODAY - timedelta(days=14 * i + 3)).isoformat(),
-                             description="E-TRANSFER ANA RUIZ", merchant="Ana Ruiz", amount=-400.0,
-                             account_id="joint", account_name="Joint", raw={"account_type": "depository"})
-                 for i in range(9)]
-        add(client, *joint)
-        client.st.set_setting("joint_accounts", '["joint"]')
-        asks = client.get("/api/chat/asks").get_json()
-        review = client.get("/api/review").get_json()
-        assert [p["id"] for p in asks["patterns"]] == [p["id"] for p in review["pattern_asks"]]
-        assert [t["id"] for t in asks["trips"]] == [t["id"] for t in review["trip_asks"]]
-        # 2026-11-15 (speed): GET /api/chat carries the same cards, so the
-        # chat opens with one trip to the server.
-        start = client.get("/api/chat").get_json()
-        assert start["asks"] == asks and start["suggest"] is bool(asks["patterns"] or asks["trips"])
-        for p in asks["patterns"]:
-            client.post(f"/api/pattern-sort/asks/{p['id']}/skip")
-        assert client.get("/api/chat/asks").get_json()["patterns"] == []
-        assert client.get("/api/review").get_json()["pattern_asks"] == []
+        r = client.get("/api/chat").get_json()
+        assert "suggest" not in r and "asks" not in r
+        assert client.get("/api/chat/asks").status_code == 404
 
     def test_start(self, client):
         weekend(client)
@@ -368,7 +349,7 @@ class TestSpeed:
 
     def test_every_chat_read_is_timed(self, client):
         weekend(client)
-        for r in (client.get("/api/chat"), client.get("/api/chat/asks"),
+        for r in (client.get("/api/chat"),
                   client.get("/api/chat/subscriptions"),
                   client.post("/api/chat/spending", json={"category": "Dining"}),
                   client.post("/api/chat/tell", json={"text": "out Saturday"})):

@@ -683,30 +683,19 @@ struct QuickSortView: View {
         let t = ask.t
         // A+ kit `.qcard`: the overline, the 56 pt ring, the name, the
         // amount in Fraunces 40, its day and card, and the question.
-        return VStack(spacing: 0) {
-            Text(drafts[ask.id]?.label != nil ? "YOUR CHOICE"
-                 : (isGuess(ask) && !tilesOnCard(ask)) || paybackGuess(ask) != nil ? "PEARL’S GUESS" : "NEEDS A LOOK")
-                .font(.custom("Figtree-SemiBold", size: 12, relativeTo: .caption)).tracking(1.2)
-                .foregroundColor(Pearl.action)
-            CFRing(name: t.name, size: 56).padding(.top, 14)
-            // QS-SAME: the name on one line, with an ellipsis.
-            Text(t.name).font(Nacre.body).foregroundColor(Pearl.ink)
-                .lineLimit(1).truncationMode(.tail).padding(.top, 10)
-            Text((t.inflow ? "+" : "\u{2212}") + Format.amount(amounts[ask.id] ?? t.shownAmount))
-                .font(.custom("Fraunces-SemiBold", size: 40, relativeTo: .largeTitle)).tracking(-0.8)
-                .foregroundColor(tone(t)).lineLimit(1).minimumScaleFactor(0.6)
-            if let note = amounts[ask.id].map({ abs(t.amount) - $0 > 0.005 ? "Your share of \(Format.amount(abs(t.amount)))" : "" }) ?? t.shareNote, !note.isEmpty {
-                Text(note).font(Nacre.footnote).foregroundColor(Pearl.muted).lineLimit(1)
-            }
-            Text([Format.relativeDay(t.date), t.accountName].compactMap { $0 }.filter { !$0.isEmpty }
-                    .joined(separator: " · "))
-                .font(Nacre.footnote).foregroundColor(Pearl.muted).lineLimit(1)
-            Text(tilesOnCard(ask) ? "What was this?" : drafts[ask.id]?.label.map { "\($0)?" }
-                 ?? paybackGuess(ask)?.card.title
-                 ?? (isGuess(ask) ? (ask.item.pair?.question ?? "\(guess(ask))?") : ask.chip))
-                .font(Self.question).foregroundColor(Pearl.ink)
-                .multilineTextAlignment(.center).lineLimit(2)
-                .padding(.top, 14)
+        // QuickSortParts.swift: the same card the Pearl tab's proposals use (PR-03).
+        return QuickSortCardContent(
+            over: drafts[ask.id]?.label != nil ? "YOUR CHOICE"
+                : (isGuess(ask) && !tilesOnCard(ask)) || paybackGuess(ask) != nil ? "PEARL’S GUESS" : "NEEDS A LOOK",
+            name: t.name,
+            amount: (t.inflow ? "+" : "\u{2212}") + Format.amount(amounts[ask.id] ?? t.shownAmount),
+            amountTone: tone(t),
+            note: amounts[ask.id].map({ abs(t.amount) - $0 > 0.005 ? "Your share of \(Format.amount(abs(t.amount)))" : "" }) ?? t.shareNote,
+            line: [Format.relativeDay(t.date), t.accountName].compactMap { $0 }.filter { !$0.isEmpty }
+                .joined(separator: " · "),
+            question: tilesOnCard(ask) ? "What was this?" : drafts[ask.id]?.label.map { "\($0)?" }
+                ?? paybackGuess(ask)?.card.title
+                ?? (isGuess(ask) ? (ask.item.pair?.question ?? "\(guess(ask))?") : ask.chip)) {
             if let split = drafts[ask.id]?.split {
                 // T-98s (G1-QuickMore): "Sam owes you $42.06. Skip forgets the split."
                 Text((split.note.components(separatedBy: " \u{00B7} ").last ?? split.note) + ". Skip forgets the split.").font(Nacre.footnote).foregroundColor(Pearl.muted)
@@ -736,7 +725,7 @@ struct QuickSortView: View {
                     .padding(.top, 6)
             }
         }
-        .modifier(CardFace(dashed: drafts[ask.id] == nil && ask.item.unsure != nil))
+        .modifier(QuickSortCardFace(dashed: drafts[ask.id] == nil && ask.item.unsure != nil))
         .overlay(alignment: .topLeading) { stamp(guessing: hasYes(ask)) }
     }
 
@@ -819,7 +808,7 @@ struct QuickSortView: View {
                 .multilineTextAlignment(.center).lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .modifier(CardFace())
+        .modifier(QuickSortCardFace())
         .overlay(alignment: .topLeading) { stamp(guessing: true) }
     }
 
@@ -851,7 +840,7 @@ struct QuickSortView: View {
             Text(ChatWords.tripAway(t)).font(Nacre.footnote).foregroundColor(Pearl.muted)
                 .multilineTextAlignment(.center).lineLimit(2)
         }
-        .modifier(CardFace())
+        .modifier(QuickSortCardFace())
         .overlay(alignment: .topLeading) { stamp(guessing: true) }
     }
 
@@ -930,33 +919,11 @@ struct QuickSortView: View {
         .disabled((current == nil && pattern == nil && trip == nil && pair == nil) || leaving != nil)
     }
 
-    /// The pre-A+ `roundButton`, restyled in A+ tokens: a 56 pt circle
-    /// (`card` with its line for Skip and No, `action` for Yes), a 22 pt
-    /// icon, its word under it (13 medium, `action` under Yes). The whole
-    /// column answers the tap: at least 56 × 44.
+    /// The pre-A+ `roundButton` (QuickSortParts.swift, shared with the
+    /// Pearl tab's cards).
     private func roundButton(symbol: String, label: String, filled: Bool,
                              action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 8) {
-                Image(systemName: symbol)
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundColor(filled ? Pearl.onAction : Pearl.ink)
-                    .frame(width: Self.circle, height: Self.circle)
-                    .background(Circle().fill(filled ? Pearl.action
-                                              : scheme == .dark ? Pearl.card : Color.white.opacity(0.9)))
-                    .overlay(Circle().strokeBorder(!filled && scheme == .dark ? Pearl.border : .clear, lineWidth: 1))
-                    .shadow(color: (filled ? Pearl.action.opacity(0.30) : Color.black.opacity(scheme == .dark ? 0.25 : 0.10)),
-                            radius: filled ? 10 : 8, y: 4)
-                Text(label).font(.custom("Figtree-Medium", size: 13, relativeTo: .footnote))
-                    .foregroundColor(filled ? Pearl.action : Pearl.ink)
-            }
-            .frame(minWidth: 68, minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityAddTraits(.isButton)
+        QuickSortRoundButton(symbol: symbol, label: label, filled: filled, action: action)
     }
 
     /// kit `.qcard .q`: the question in Fraunces 24, two lines at most (QS-SAME).
@@ -1574,47 +1541,6 @@ struct QuickSortCard: View {
     }
 }
 
-/// The card itself: soft nacre, a pearly edge. In dark it is --surface-card
-/// (T-93r dark, 1077:1478), so the ink text on it reads (TEST-01).
-private struct CardFace: ViewModifier {
-    /// AI-07 (G1-QuickMore): an unsure guess has the dashed rose edge.
-    var dashed = false
-    @Environment(\.colorScheme) private var scheme
-
-    /// QS-SAME: every card the same height, whatever it holds.
-    @Environment(\.quickSortCardHeight) private var height
-
-    func body(content: Content) -> some View {
-        // A+ kit `.qcard`, qs.css `.qcard.qfix`: the A+ card at radius 28,
-        // 24 / 22 in, one fixed height with what it holds centred and
-        // clipped, so it never grows.
-        content
-            .padding(.vertical, 24).padding(.horizontal, 22)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .frame(height: height)
-            .clipped()
-            .apCard(radius: Pearl.radiusSort)
-            .overlay {
-                if dashed {
-                    RoundedRectangle(cornerRadius: Pearl.radiusSort, style: .continuous)
-                        .strokeBorder(Pearl.action, style: StrokeStyle(lineWidth: 1.5, dash: [5, 3]))
-                }
-            }
-    }
-}
-
-/// QS-SAME: the one height every Quick sort card takes.
-private struct QuickSortCardHeight: EnvironmentKey {
-    static let defaultValue: CGFloat = 420
-}
-
-extension EnvironmentValues {
-    fileprivate var quickSortCardHeight: CGFloat {
-        get { self[QuickSortCardHeight.self] }
-        set { self[QuickSortCardHeight.self] = newValue }
-    }
-}
-
 /// P5g: the payback card Not this was said to, and whose shares to show.
 /// P5h: Yes on a payback guess with no clear name, waiting on Who sent this?.
 struct QuickWhoSent: Identifiable {
@@ -1762,7 +1688,7 @@ struct PairAskCard: View {
             Text(pair.reason).font(Nacre.subheadline).foregroundColor(Pearl.muted)
                 .multilineTextAlignment(.center).lineLimit(2)
         }
-        .modifier(CardFace())
+        .modifier(QuickSortCardFace())
     }
 
     /// `.prow2`: the account (16), the day (13 muted), the amount (16/600, `moved`).

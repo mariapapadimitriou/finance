@@ -598,7 +598,6 @@ class TestMasking:
              [lambda m: tool("search", words=ph(question(m), "PERSON")),
               {"text": "Found it."}]),
             ("Any subscriptions I forgot?", [tool("subscriptions"), {"text": "A few."}]),
-            ("Was this a trip?", [tool("trips_and_patterns"), {"text": "Maybe."}]),
             ("Went out for dinner with Georgia on Saturday",
              [lambda m: tool("tell", category="Dining", people=[ph(question(m), "PERSON")]),
               {"text": "Matched."}]),

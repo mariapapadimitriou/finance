@@ -4,9 +4,20 @@ import SwiftUI
 /// Pearl chat (note 1340:8893, THL-117, THL-139, THL-213, THL-254), the
 /// Pearl tab since A+ (REDESIGN-02, -03, -14), and Ask Pearl on every iPhone
 /// since THL-308 (PC-20 A: the tab is on every phone). A full tab screen with
-/// the tab bar showing. The conversation stays across tab switches; "New
-/// chat" asks first on a Pearl sheet, then clears it. One exchange at a time,
-/// as the Claude Design boards draw it (AP-Chat, G7-*, AI2-*):
+/// the tab bar showing. The conversation stays across tab switches; the +
+/// (New chat) asks first on a Pearl sheet, then clears it. One exchange at a
+/// time, as the Claude Design boards draw it (PR-Chat, AP-Chat, G7-*, AI2-*).
+///
+/// PR-Chat (product owner, 2026-11-28): an assistant that only answers.
+/// Everything on the tab comes from her own words (a question, or Tell
+/// Pearl what you did); from those, Pearl may set up a Quick sort card she
+/// confirms. It never prompts first: no trips or patterns, no tab dot. In
+/// the app's own colours: the tab-root wash (as Home and Cash flow), her
+/// words in neutral grey, muted dots, the standard icon discs.
+///
+/// PR-01  the large title with + beside the profile circle; Try asking, Tell Pearl what you did
+/// PR-02  her grey bubble, Pearl's words, the FactCard (its figure counts up), the Suggestion
+/// PR-03  Tell Pearl: her bubble, the Quick sort card (it rises in), Skip · Yes; no message field
 ///
 /// PC-24  AI2-Privacy 1        first open: Before you ask · Turn on Ask Pearl · Not now
 /// PC-25  AI2-Switch 5         off: Ask Pearl is off · Turn on Ask Pearl · Search instead
@@ -19,15 +30,14 @@ import SwiftUI
 ///        AI2-States 5         past the cap: one quiet line per chat
 /// PC-22  AI2-Answer 1         an answer: the words, a fact card, a SUGGESTION
 /// PC-26  AI2-Types            a shop, a month, a search, credit cards (ChatAsk.swift)
-/// PC-05/06/08/09 G7-Tell, G7-TellMore  the cards (ChatCards.swift)
-/// PC-07  G7-TellMore 1        "Sorted 7. 2 left for later." · 2 back in Needs a look · See the 2
+/// PC-05/06 PR-03              the cards (ChatCards.swift)
+/// PC-07  G7-TellMore 1        "Sorted 7. 2 left for later." · 2 back in Needs a look
 /// PC-10  G7-TellMore 4        couldn't match · Tell it differently
 ///        G7-Unavailable 2     the server couldn't answer · Try again
 ///        G7-Unavailable 3     Start a new chat? (a Pearl sheet)
 /// PC-12  G7-Confirm 1         a plan to set: Set it · Not now
 /// PC-13  G7-Confirm 2         "Done. Dining out plan set to $220 a month." · See it in Your plan · toast with Undo
 ///        G7-Confirm 3         "Okay, nothing changed."
-///        G7-Confirm 4         "Done. Trip to Montréal made." · its row · toast with Undo
 @MainActor
 struct PearlChatView: View {
     @EnvironmentObject private var app: AppModel
@@ -55,8 +65,6 @@ struct PearlChatView: View {
     enum Route: Hashable {
         case transaction(String)
         case needsALook
-        case trip(String)
-        case rules
         /// PC-13's See it in Your plan: YP-03 while the plan is in use, else YP-01.
         case plan
     }
@@ -90,14 +98,16 @@ struct PearlChatView: View {
     var body: some View {
         NavigationStack(path: $path) {
             VStack(spacing: 0) {
-                ChatTop(large: largeTitle) { askingNewChat = true }
+                ChatTop(newChat: gate == .on ? { askingNewChat = true } : nil)
                 if gate == .on && (holding || !connection.online) { AskOfflineBanner() }
                 gated.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                if gate == .on {
+                // PR-03: the message field steps aside while she answers a card.
+                if gate == .on && !isAnswering {
                     ChatComposer(text: $text, composing: $composing, off: isThinking, send: send)
                 }
             }
-            .nacreScreen(.nacre)
+            // PR-Chat: the tab-root wash, the same as Home and Cash flow.
+            .nacreScreen(.wash)
             // The profile circle, as on every main tab (in this stack, so
             // Profile pushes here and a chat page covers it).
             .profileCircleSlot()
@@ -106,8 +116,6 @@ struct PearlChatView: View {
                 switch route {
                 case .transaction(let id): TransactionByID(id: id, categories: app.categories)
                 case .needsALook: ReviewView()
-                case .trip(let id): TripPage(id: id)
-                case .rules: CategoriesRulesView()
                 case .plan:
                     // Parked with Save: no way into Your plan from chat.
                     if YourPlanGate.shown { YourPlanView() }
@@ -161,20 +169,16 @@ struct PearlChatView: View {
 
     // MARK: The top
 
-    private var isStart: Bool {
-        if case .start = engine.screen { return true }
-        return false
-    }
-
     private var isThinking: Bool {
         if case .thinking = engine.screen { return true }
         return false
     }
 
-    /// AP-Chat, AI2-*: "Pearl" as a large title on the start, on Before you
-    /// ask and while Ask Pearl is off; over an exchange, "Pearl" inline and
-    /// centred with New chat on the left. No Close: it's a tab.
-    private var largeTitle: Bool { gate != .on || isStart }
+    /// A card on screen: Skip and Yes take the message field's place (PR-03).
+    private var isAnswering: Bool {
+        if case .cards = engine.screen { return true }
+        return false
+    }
 
     // MARK: The screens
 
@@ -243,8 +247,6 @@ struct PearlChatView: View {
     /// plan, which shows YP-03 while the plan is in use and YP-01 otherwise.
     private func route(_ link: DoneLink) -> Route {
         switch link {
-        case .trip(let id): return .trip(id)
-        case .rules: return .rules
         case .plan: return .plan
         }
     }
@@ -310,42 +312,29 @@ struct PearlChatView: View {
 
 // MARK: - The top
 
-/// The large "Pearl" (Fraunces 34, AP-Chat) or the inline one with New chat.
-/// Both sit on the profile circle's line (`ProfileSlot`); the circle is
-/// pinned top right, so New chat moved to the bar's left end.
+/// PR-01 to PR-03: the large "Pearl" (Fraunces 34) on every screen, and +
+/// for a new chat at the top right beside the profile circle: Cash flow's
+/// own add button (`CFGlassButton`), 2 from the circle. It asks first, on a
+/// Pearl sheet. Before Ask Pearl is on there's no +.
 private struct ChatTop: View {
-    let large: Bool
-    let newChat: () -> Void
+    let newChat: (() -> Void)?
 
     var body: some View {
-        if large {
+        HStack(spacing: 0) {
             Text("Pearl").font(Nacre.largeTitle).foregroundColor(Pearl.ink)
                 .accessibilityAddTraits(.isHeader)
-                .frame(maxWidth: .infinity, minHeight: ProfileSlot.size, alignment: .leading)
-                .padding(.leading, 20).padding(.trailing, ProfileSlot.clearance)
-                .padding(.top, ProfileSlot.top)
-        } else {
-            ZStack {
-                Text("Pearl").font(Nacre.headline).foregroundColor(Pearl.ink)
-                    .accessibilityAddTraits(.isHeader)
-                HStack {
-                    Button("New chat", action: newChat)
-                        .font(.custom("Figtree-Medium", size: 15, relativeTo: .subheadline))
-                        .foregroundColor(Pearl.link)
-                        .buttonStyle(.plain)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                        .accessibilityHint("Asks first. What you told Pearl here is forgotten.")
-                        .accessibilityIdentifier("chat-new")
-                    Spacer()
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let newChat = newChat {
+                CFGlassButton(label: "New chat", action: newChat) {
+                    Image(systemName: "plus").font(.system(size: 17, weight: .semibold))
                 }
-                .padding(.leading, 20).padding(.trailing, ProfileSlot.clearance)
+                .accessibilityHint("Asks first. What you told Pearl here is forgotten.")
+                .accessibilityIdentifier("chat-new")
             }
-            // Full width, so "Pearl" stays centred on the screen.
-            .frame(maxWidth: .infinity)
-            .frame(height: ProfileSlot.size)
-            .padding(.top, ProfileSlot.top)
         }
+        .frame(minHeight: ProfileSlot.size)
+        .padding(.leading, 20).padding(.trailing, ProfileSlot.clearance + 2)
+        .padding(.top, ProfileSlot.top)
     }
 }
 
@@ -414,9 +403,8 @@ private struct ChatSorted: View {
                             ChatIcon(symbol: "cart")
                             Text(row).font(Nacre.body).foregroundColor(Pearl.ink)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                            Text(ChatWords.seeThe(left))
-                                .font(.custom("Figtree-Medium", size: 15, relativeTo: .subheadline))
-                                .foregroundColor(Pearl.link)
+                            // PR-Chat: no red-pink link; the row's chevron opens them.
+                            ChatChevron()
                         }
                         .padding(.horizontal, 16).frame(minHeight: 64)
                         .contentShape(Rectangle())
@@ -553,7 +541,7 @@ private struct ChatDone: View {
     }
 }
 
-/// A plan's card and link, a trip's row and where it lives, a rule's card and link.
+/// A plan's card and its link.
 private struct ChatDoneCard: View {
     let note: DoneNote
     let open: (DoneLink) -> Void
@@ -566,53 +554,11 @@ private struct ChatDoneCard: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if note.kind == .trip {
-                Button { if let l = note.link { open(l) } } label: {
-                    HStack(spacing: 12) {
-                        Text(face)
-                            .font(.custom("Figtree-Medium", size: 14))
-                            .foregroundColor(Pearl.ink)
-                            .frame(width: 40, height: 40)
-                            .background(Circle().fill(APlus.face))
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(note.title).font(Nacre.body).foregroundColor(Pearl.ink).lineLimit(1)
-                            if let sub = note.sub {
-                                Text(sub).font(Nacre.subheadline).foregroundColor(Pearl.muted).lineLimit(1)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        if let amount = note.amount {
-                            // A trip's total is a total: no minus (note 1329:69536).
-                            Text(amount).font(Nacre.headline).foregroundColor(Pearl.moneyOut)
-                                .monospacedDigit().pearlAmountFit().fixedSize()
-                        }
-                        ChatChevron()
-                    }
-                    .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 64)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .apCard()
-                .padding(.top, 12)
-                .accessibilityElement(children: .combine)
-                .accessibilityHint("Opens the trip")
-                if let n = note.note { ChatNote(text: n) }
-            } else {
-                ChatIconCard(symbol: note.kind == .plan ? "fork.knife" : "sparkles", title: note.title, sub: note.sub)
-                if let label = note.linkLabel, let link = note.link, Self.linkShown(link) {
-                    ChatQuietLink(title: label) { open(link) }.padding(.top, 8)
-                }
+            ChatIconCard(symbol: "fork.knife", title: note.title, sub: note.sub)
+            if let label = note.linkLabel, let link = note.link, Self.linkShown(link) {
+                ChatQuietLink(title: label) { open(link) }.padding(.top, 8)
             }
         }
-    }
-
-    /// "MO" for Montréal: two letters for a trip.
-    private var face: String {
-        let name = note.face ?? note.title
-        let words = name.split { !$0.isLetter }
-        if words.count == 1, let w = words.first { return String(w.prefix(2)).uppercased() }
-        return APFace.initials(name)
     }
 }
 
