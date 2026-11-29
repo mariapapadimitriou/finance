@@ -305,12 +305,13 @@ class TestFromLastMonth:
         w.load(*[row(-3000, f"PAY {d}", d, merchant="Acme", issuer="income_wages")
                  for d in ("2026-08-01", "2026-09-01", "2026-10-01", "2026-10-30")],
                row(1200, "GROCER", f"{MONTH}-03", category="Groceries"))
+        # November 2026 is the carry's start month (2026-11-29), so October's
+        # Leftover, that pay in it, stays in October.
         home = w.home()
-        assert home["state"] == "ok"
-        carried = next(r for r in home["rows"] if r["key"] == "from_last_month")
-        assert [l["label"] for l in carried["lines"]] == ["Left over in October"]
-        assert carried["amount"] == 12000
-        assert home["amount"] == 12000 - 1200
+        assert not any(r["key"] == "from_last_month" for r in home["rows"])
+        assert next(r for r in home["rows"] if r["key"] == "income")["amount"] == 0
+        months = {m["month"]: m for m in w.c.get("/api/transactions/months").get_json()["months"]}
+        assert months[prev(1)]["income"] == 6000
 
     def test_a_payback_for_last_months_dinner_counts_this_month(self, w):
         ids = w.load(*pay(), row(800, "DINNER", f"{prev(1)}-25", category="Dining"),

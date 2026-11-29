@@ -20,6 +20,14 @@ def pay(months):
 
 
 @pytest.fixture(autouse=True)
+def carry_started_long_ago(monkeypatch):
+    # These scenarios are about how the carry works once it runs; the
+    # release month (2026-11) has its own tests at the end.
+    from finance import api
+    monkeypatch.setattr(api, "CARRY_RELEASE_MONTH", "2000-01")
+
+
+@pytest.fixture(autouse=True)
 def told_income(w):
     # Her pay as she told it, so a short history still has an Allowance.
     w.st.set_setting("home_income", "5000")
@@ -119,7 +127,77 @@ def test_after_start_over_the_first_month_carries_nothing(w):
     w.st.set_setting("home_income", "5000")
     w.load(*pay((MONTH,)))
     assert carried(w) is None
-    # And once October is back, it is the first month: nothing from before it.
-    w.load(*pay((OCT,)), row(1000, "GROCER", f"{OCT}-04", category="Groceries"))
+    # With October back, it is the first month: nothing from before it.
+    w.st.start_over()
+    w.st.set_setting("home_income", "5000")
+    w.load(*pay((OCT, MONTH)), row(1000, "GROCER", f"{OCT}-04", category="Groceries"))
     assert months(w)[OCT]["left"] == 4000
     assert carried(w)["amount"] == 4000
+
+
+# ── The release month (product owner, 2026-11-29) ─────────────────────────
+
+def test_months_before_the_start_dont_carry(w, monkeypatch):
+    from finance import api
+    monkeypatch.setattr(api, "CARRY_RELEASE_MONTH", OCT)
+    w.load(*pay((prev(3), prev(2), OCT, MONTH)), row(1000, "GROCER", f"{OCT}-04", category="Groceries"))
+    by = months(w)
+    assert by[prev(3)]["left"] == by[prev(2)]["left"] == 5000      # their own, not piled up
+    assert by[OCT]["left"] == 4000                                   # the start month: nothing carried in
+    assert carried(w)["amount"] == 4000
+    assert w.st.setting("carry_from") == OCT
+
+
+def test_this_month_carries_no_history_from_before_the_release(w, monkeypatch):
+    from finance import api
+    monkeypatch.setattr(api, "CARRY_RELEASE_MONTH", MONTH)
+    w.load(*pay((prev(3), prev(2), OCT, MONTH)))
+    assert carried(w) is None
+    assert w.allowance() == 5000
+    assert months(w)[OCT]["left"] == 5000
+
+
+def test_a_refund_still_counts_before_the_release(w, monkeypatch):
+    from finance import api
+    monkeypatch.setattr(api, "CARRY_RELEASE_MONTH", MONTH)
+    ids = w.load(*pay((OCT, MONTH)), row(800, "DINNER", f"{OCT}-25", category="Dining"),
+                 row(-600, "INTERAC E-TRANSFER FROM SAM", f"{MONTH}-03", who="Sam"))
+    w.mark(ids["INTERAC E-TRANSFER FROM SAM"], case="payback", charge=ids["DINNER"])
+    assert lines(w) == {"Refunds for October": 600}
+    assert w.allowance() == 5600
+
+
+def test_the_start_month_is_kept_and_start_over_starts_it_afresh(w, monkeypatch):
+    from finance import api
+    monkeypatch.setattr(api, "CARRY_RELEASE_MONTH", prev(3))
+    w.load(*pay((prev(3), MONTH)))
+    months(w)
+    assert w.st.setting("carry_from") == prev(3)
+    w.load(*pay((prev(4),)))                  # older history arriving later doesn't move it
+    months(w)
+    assert w.st.setting("carry_from") == prev(3)
+    w.st.start_over()
+    w.st.set_setting("home_income", "5000")
+    w.load(*pay((OCT, MONTH)))                # the new history starts later
+    months(w)
+    assert w.st.setting("carry_from") == OCT
+
+
+def test_the_demo_ledgers_allowance_isnt_inflated(tmp_path, monkeypatch):
+    # 14 months of demo history used to pile up to six figures (2026-11-28).
+    from app import create_app
+    from finance import api
+    from sample_data.generate import load_demo
+    monkeypatch.setenv("PEARL_PWNED_CHECK", "0")
+    monkeypatch.setattr(api, "_today_iso", lambda: TODAY.isoformat())
+    monkeypatch.setattr(api, "CARRY_RELEASE_MONTH", "2026-11")
+    app = create_app(str(tmp_path / "demo.db"))
+    app.config.update(TESTING=True)
+    load_demo(app.config["STORE"])
+    c = app.test_client()
+    home = c.get("/api/home").get_json()["safe_to_spend"]
+    income = next(r for r in home["rows"] if r["key"] == "income")["amount"]
+    carried = next((r for r in home["rows"] if r["key"] == "from_last_month"), None)
+    assert not any(l["key"] == "leftover" for l in (carried or {}).get("lines", []))
+    assert abs((carried or {}).get("amount", 0)) < 1000
+    assert home["amount"] <= income + 1000

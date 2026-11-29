@@ -24,6 +24,9 @@ def client(tmp_path):
     app.config.update(TESTING=True)
     with app.test_client() as c:
         load_bundled(c)
+        # Home keeps the carry's start month once (api._carry_from); a
+        # ledger in use has it, so a write's cost here is the usual one.
+        c.get("/api/home")
         yield c
 
 
@@ -73,21 +76,18 @@ def test_category_change_stays_within_budget(client):
     t = _cost(client, "post", "/api/transactions/batch/category",
               json={"ids": [tid], "category": "Groceries"})
     # +8 since 2026-11-20: the answer's review count builds "Is X where you
-    # save?" (finance/checks.py), which reads her accounts and rules. +19
-    # since 2026-11-28: the Allowance in the answer carries last month's
-    # Leftover, from the list's rows (api._month_results).
-    assert t["tx"] <= 1 and t["stmts"] <= 94, (t["tx"], t["stmts"])
+    # save?" (finance/checks.py), which reads her accounts and rules.
+    assert t["tx"] <= 1 and t["stmts"] <= 75, (t["tx"], t["stmts"])
 
 
 def test_mark_stays_within_budget(client):
     """A write's answer carries what changed (finance/changed.py): the rows
     it touched, the Allowance and the review's count. That is most of a
-    write's statements now, and what spares the phone three screen loads.
-    +9 since 2026-11-28: that Allowance carries last month's Leftover."""
+    write's statements now, and what spares the phone three screen loads."""
     tid = _a_purchase(client)
     t = _cost(client, "post", f"/api/transactions/{tid}/mark",
               json={"case": "spending", "category": "Groceries"})
-    assert t["tx"] <= 1 and t["stmts"] <= 87, (t["tx"], t["stmts"])
+    assert t["tx"] <= 1 and t["stmts"] <= 78, (t["tx"], t["stmts"])
 
 
 def test_header_says_what_the_request_spent(client):

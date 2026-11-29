@@ -762,9 +762,11 @@ def from_last_month(transactions: list[Transaction], today: date,
     `leftover` is last month's Leftover as the month picker has it
     (`api._month_results`: came in, less spent (bills among it), less moved
     to savings, plus what last month carried in, so it adds up over the
-    months). None, or no last month in her history, carries nothing. The
-    picker already counts, by the charge's month, two things that only
-    arrived this month; they're shown apart so the total stays the picker's:
+    months). No last month in her history carries nothing. None (last month
+    is before the carry starts, 2026-11-29) carries only the two lines
+    below. The picker already counts, by the charge's month, two things that
+    only arrived this month; they're shown apart so the total stays the
+    picker's:
 
     - Refunds for October: money back this month for October's charges
       (a payback, a refund, a reimbursement). Adds.
@@ -780,7 +782,7 @@ def from_last_month(transactions: list[Transaction], today: date,
     first = today.replace(day=1)
     last = (first - timedelta(days=1)).strftime("%Y-%m")
     month = today.strftime("%Y-%m")
-    if leftover is None or not any(t.date[:7] <= last for t in transactions):
+    if not any(t.date[:7] <= last for t in transactions):
         return None
     name = calendar.month_name[int(last[5:7])]
     by_id = {t.fingerprint: t for t in transactions}
@@ -795,13 +797,17 @@ def from_last_month(transactions: list[Transaction], today: date,
         elif (t.amount > 0 and t.month == last and (t.post_date or "")[:7] == month
               and t.post_date[:10] <= today.isoformat() and counts_as_spending(t)):
             late_c += _cents(spend_amount(t))
-    total_c = _cents(leftover)
-    closed_c = total_c - refunds_c + late_c
+    if leftover is None:
+        # Before the carry starts: last month's Leftover stays there.
+        total_c, lines = refunds_c - late_c, []
+    else:
+        total_c = _cents(leftover)
+        closed_c = total_c - refunds_c + late_c
+        lines = [{"key": "leftover",
+                  "label": f"{'Over' if closed_c < 0 else 'Left over'} in {name}",
+                  "amount": _dollars(closed_c)}]
     if not (total_c or refunds_c or late_c):
         return None
-    lines = [{"key": "leftover",
-              "label": f"{'Over' if closed_c < 0 else 'Left over'} in {name}",
-              "amount": _dollars(closed_c)}]
     if refunds_c:
         lines.append({"key": "refunds", "label": f"Refunds for {name}", "amount": _dollars(refunds_c)})
     if late_c:
