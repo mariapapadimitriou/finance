@@ -52,8 +52,20 @@ private struct AddsUpCards: View {
                 // month); the row is still "saved", its amount the Saving.
                 if let saved = row("saved"), saved >= 0.5 { line("Saving", "−" + Format.whole(saved)) }
                 if let plan = row("plan"), plan >= 0.5 { line("Your plan", "−" + Format.whole(plan)) }
-                if let carried = row("from_last_month"), abs(carried) >= 0.5 {
-                    line("From last month", (carried < 0 ? "−" : "+") + Format.whole(carried))
+                // From last month (product owner, 2026-11-28): last month's
+                // Leftover, carried over, then the lines inside it. A
+                // deficit is "Over in October" and can open the month over.
+                if let carried = allowance.rows.first(where: { $0.key == "from_last_month" }),
+                   abs(carried.amount) >= 0.5 || !(carried.lines ?? []).isEmpty {
+                    line("From last month", signed(carried.amount),
+                         tone: carried.amount < 0 ? AllowanceZone.overInk : Pearl.moneyIn)
+                    ForEach(Array((carried.lines ?? []).enumerated()), id: \.offset) { _, l in
+                        if let label = l.label, let amount = l.amount, abs(amount) >= 0.5 {
+                            subline(label, signed(amount),
+                                    tone: l.key == "late" ? Pearl.muted
+                                        : amount < 0 ? AllowanceZone.overInk : Pearl.moneyIn)
+                        }
+                    }
                 }
                 line("Allowance", Format.whole(allowance.total ?? 0), bold: true)
             }
@@ -86,6 +98,22 @@ private struct AddsUpCards: View {
                     .padding(.horizontal, 4).padding(.top, 10)
             }
         }
+    }
+
+    private func signed(_ amount: Double) -> String { (amount < 0 ? "−" : "+") + Format.whole(amount) }
+
+    /// A line inside a row (From last month's): indented under it, 15 pt,
+    /// the label muted, no rule above, so it reads as part of the row.
+    private func subline(_ label: String, _ value: String, tone: Color) -> some View {
+        HStack {
+            Text(label).foregroundColor(Pearl.muted)
+            Spacer(minLength: 8)
+            Text(value).monospacedDigit().foregroundColor(tone)
+        }
+        .font(.custom("Figtree-Regular", size: 15, relativeTo: .subheadline))
+        .padding(.leading, 32).padding(.trailing, 16).padding(.bottom, 10)
+        .frame(minHeight: 28)
+        .accessibilityElement(children: .combine)
     }
 
     /// fu.css `.story .kv`: 48 high, 16 pt, the figure muted in tabular

@@ -24,6 +24,9 @@ def client(tmp_path):
     app.config.update(TESTING=True)
     with app.test_client() as c:
         load_bundled(c)
+        # Home keeps the carry's start month once (api._carry_from); a
+        # ledger in use has it, so a write's cost here is the usual one.
+        c.get("/api/home")
         yield c
 
 
@@ -46,12 +49,14 @@ def _a_purchase(client) -> str:
 # request since finance/request_tx.py (2026-11-19); a warm instance keeps the
 # ledger, the review and the store's reads for one ledger version between
 # requests (finance/memo.py), which is why a read is a handful of statements.
+# +3 on Home and the calendar since 2026-11-28: From last month is the month
+# picker's Leftover (api._month_results), which reads the list's rows.
 READS = {
-    "/api/home": (1, 28),
+    "/api/home": (1, 31),
     "/api/transactions/list?limit=25&offset=0": (1, 6),
     "/api/review": (1, 2),
     "/api/quick-sort": (1, 3),
-    "/api/calendar?month=2026-09": (1, 9),
+    "/api/calendar?month=2026-09": (1, 12),
     "/api/accounts/overview": (1, 18),
 }
 

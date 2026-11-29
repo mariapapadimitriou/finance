@@ -58,6 +58,14 @@ class World:
     def allowance(self):
         return self.home().get("amount")
 
+    def this_month(self):
+        """The Allowance less From last month: pay() leaves three months'
+        pay unspent, and that Leftover carries in (2026-11-28). These
+        scenarios check this month's own sum."""
+        home = self.home()
+        carried = sum(r["amount"] for r in home.get("rows", []) if r["key"] == "from_last_month")
+        return round(home.get("amount") - carried, 2)
+
     def mark(self, txn_id, **body):
         r = self.c.post(f"/api/transactions/{txn_id}/mark", json=body)
         assert r.status_code == 200, r.get_json()
@@ -87,7 +95,7 @@ class TestPaybacksAndReimbursements:
         ids = w.load(*pay(), row(500, "HOTEL", f"{MONTH}-02", category="Lodging"),
                      row(-500, "ACME EXPENSE", f"{MONTH}-05", merchant="Acme Expenses"))
         w.mark(ids["ACME EXPENSE"], case="reimbursement", charge=ids["HOTEL"])
-        assert w.allowance() == 5000
+        assert w.this_month() == 5000
 
     def test_a_payback_part_of_a_deposit_comes_off_once(self, w):
         ids = w.load(*pay(), row(428, "FLIGHT", f"{MONTH}-01", category="Travel"),
@@ -95,14 +103,14 @@ class TestPaybacksAndReimbursements:
         w.c.post(f"/api/transactions/{ids['INTERAC E-TRANSFER FROM DAD']}/parts",
                  json={"parts": [{"kind": "payback", "amount": 428, "charge": ids["FLIGHT"], "person": "Dad"},
                                  {"kind": "gift", "amount": 172}]})
-        assert w.allowance() == 5172
+        assert w.this_month() == 5172
 
 
 class TestIncome:
     def test_income_she_named_counts_however_it_came(self, w):
         ids = w.load(*pay(), row(-300, "INTERAC E-TRANSFER FROM SAM LEE", f"{MONTH}-03", who="Sam Lee"))
         w.mark(ids["INTERAC E-TRANSFER FROM SAM LEE"], case="pay", income_kind="bonus")
-        assert w.allowance() == 5300
+        assert w.this_month() == 5300
 
     def test_someone_elses_pay_is_not_expected_as_hers(self, w):
         ids = w.load(*[row(-3000, f"PAY {d}", d, account="joint", merchant="Bigco Payroll",
@@ -170,7 +178,7 @@ class TestBills:
 class TestSpending:
     def test_a_mystery_deposit_counts_for_nothing_until_answered(self, w):
         w.load(*pay(), row(-3000, "XYZ HOLDINGS", f"{MONTH}-05", merchant="XYZ Holdings"))
-        assert w.allowance() == 5000
+        assert w.this_month() == 5000
         assert w.c.get("/api/review").get_json()["money_in"]
 
     def test_a_piggy_bank_and_a_linked_refund_dont_go_below_nothing(self, w):
@@ -218,7 +226,7 @@ class TestSecondAnswers:
                      row(-100, "CC CR", f"{MONTH}-03", merchant="Canada Computers"))
         w.mark(ids["CC CR"], case="refund", charge=ids["CC"])
         w.mark(ids["CC CR"], case="pay", income_kind="salary")
-        assert w.allowance() == 5000
+        assert w.this_month() == 5000
 
     def test_not_mine_then_a_purchase_counts(self, w):
         ids = w.load(*pay(), row(80, "GROCERY", f"{MONTH}-02", account="joint", category="Groceries"))
@@ -290,13 +298,22 @@ class TestMoreBills:
 
 
 class TestFromLastMonth:
-    def test_pay_that_came_early_for_this_month_counts_this_month(self, w):
+    def test_pay_that_came_early_stays_in_the_month_it_landed(self, w):
+        # 2026-11-28 (replaces decision 4): the Oct 30 pay is October's; it
+        # reaches November once, inside October's Leftover, never as its own
+        # "pay, early" line.
         w.load(*[row(-3000, f"PAY {d}", d, merchant="Acme", issuer="income_wages")
                  for d in ("2026-08-01", "2026-09-01", "2026-10-01", "2026-10-30")],
                row(1200, "GROCER", f"{MONTH}-03", category="Groceries"))
+        # October 2026 is the carry's start month (2026-11-29): its own
+        # Leftover, the Oct 30 pay in it, reaches November; nothing older.
         home = w.home()
-        assert home["state"] == "ok"
-        assert any(r["key"] == "from_last_month" for r in home["rows"])
+        assert next(r for r in home["rows"] if r["key"] == "income")["amount"] == 0
+        carried = next(r for r in home["rows"] if r["key"] == "from_last_month")
+        assert [(l["label"], l["amount"]) for l in carried["lines"]] == [("Left over in October", 6000)]
+        months = {m["month"]: m for m in w.c.get("/api/transactions/months").get_json()["months"]}
+        assert months[prev(1)]["income"] == 6000 == months[prev(1)]["left"]
+        assert home["amount"] == 6000 - 1200
 
     def test_a_payback_for_last_months_dinner_counts_this_month(self, w):
         ids = w.load(*pay(), row(800, "DINNER", f"{prev(1)}-25", category="Dining"),

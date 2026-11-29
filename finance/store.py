@@ -2940,7 +2940,7 @@ class Store:
     START_OVER_SETTINGS = (
         # Income and bills.
         "income_bills", "home_income", "home_rent", "monthly_income", "income_overrides",
-        "carryover",
+        "carryover", "carry_from",
         # Budgets and plan.
         "category_budgets", "monthly_amount", "savings_target", "savings_rate",
         "rec_dismissed", "subscription_choices", "budget_focus", "your_plan",
