@@ -190,14 +190,15 @@ def test_the_demo_ledgers_allowance_isnt_inflated(tmp_path, monkeypatch):
     from sample_data.generate import load_demo
     monkeypatch.setenv("PEARL_PWNED_CHECK", "0")
     monkeypatch.setattr(api, "_today_iso", lambda: TODAY.isoformat())
-    monkeypatch.setattr(api, "CARRY_RELEASE_MONTH", "2026-11")
+    monkeypatch.setattr(api, "CARRY_RELEASE_MONTH", "2026-10")
     app = create_app(str(tmp_path / "demo.db"))
     app.config.update(TESTING=True)
     load_demo(app.config["STORE"])
     c = app.test_client()
     home = c.get("/api/home").get_json()["safe_to_spend"]
-    income = next(r for r in home["rows"] if r["key"] == "income")["amount"]
-    carried = next((r for r in home["rows"] if r["key"] == "from_last_month"), None)
-    assert not any(l["key"] == "leftover" for l in (carried or {}).get("lines", []))
-    assert abs((carried or {}).get("amount", 0)) < 1000
-    assert home["amount"] <= income + 1000
+    oct_ = {m["month"]: m for m in c.get("/api/transactions/months").get_json()["months"]}[OCT]
+    carried = next(r for r in home["rows"] if r["key"] == "from_last_month")
+    # October's own Leftover only (it was $108,603 piled up): under a month
+    # of its income.
+    assert carried["amount"] == oct_["left"] < oct_["income"]
+    assert oct_["left"] == pytest.approx(oct_["income"] - oct_["spent"] - oct_["saved"], abs=0.011)

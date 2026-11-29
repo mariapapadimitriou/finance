@@ -360,9 +360,10 @@ def _needs_a_look(st):
 
 
 # The release month of the Leftover carry (product owner, 2026-11-29): no
-# history from before it piles in. A new user starts from her own first
-# month instead, when that is later.
-CARRY_RELEASE_MONTH = "2026-11"
+# history from before it piles in. October 2026, so November, the launch
+# month, gets October's own Leftover (pay that landed on Oct 30 among it).
+# A new user starts from her own first month instead, when that is later.
+CARRY_RELEASE_MONTH = "2026-10"
 
 
 def _carry_from(st, first: str) -> str:
