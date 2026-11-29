@@ -24,7 +24,12 @@ final class GaugeUITests: XCTestCase {
         app.launchArguments = ["-pearl.server", "http://localhost:\(port)", "-pearl.appearance", scheme]
         app.launch()
         let notNow = app.buttons["Not now"]
-        if notNow.waitForExistence(timeout: 8) { notNow.tap() }
+        // The heads-up sheet's button isn't hittable while it slides in:
+        // wait for it, so the tap doesn't land on Home beneath.
+        if notNow.waitForExistence(timeout: 8) {
+            for _ in 0..<10 where !notNow.isHittable { usleep(500_000) }
+            if notNow.isHittable { notNow.tap() }
+        }
         XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 20), "No tab bar")
         sleep(3)
         clearInterruptions()
@@ -58,7 +63,8 @@ final class GaugeUITests: XCTestCase {
         for scheme in ["light", "dark"] {
             launch(scheme)
             let gauge = app.buttons["allowance-gauge"]
-            XCTAssertTrue(gauge.waitForExistence(timeout: 10), "No gauge")
+            if !gauge.waitForExistence(timeout: 10) { step("no gauge") }
+            XCTAssertTrue(gauge.exists, "No gauge")
             print("JOURNEY note: gauge says “\(gauge.label)”")
             step("home")
             // A real tap at its centre (XCUI's hittable check is unsure of it).
