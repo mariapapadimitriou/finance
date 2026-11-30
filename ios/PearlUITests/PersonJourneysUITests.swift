@@ -1080,7 +1080,10 @@ final class PersonJourneysUITests: XCTestCase {
         step("costco detail")
         app.swipeUp()
         step("costco detail scrolled")
-        app.buttons["profile-circle"].firstMatch.tap()
+        // A transaction's page covers the profile circle on purpose; Profile
+        // opens from Cash flow, so go back first.
+        tap(app.buttons["Back"].firstMatch, "Back")
+        tap(app.buttons["profile-circle"].firstMatch, "the profile circle")
         step("profile")
     }
 
