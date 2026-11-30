@@ -1,5 +1,5 @@
 """Trips (product owner, 2026-11-15; note 1329:69536): Pearl asks only when
-two signals agree; Yes or Make a trip groups rows with a tag of the same
+she was away from home, in person (trips@3, 2026-11-29); Yes or Make a trip groups rows with a tag of the same
 name; rename and remove keep trip and tag in step; totals per currency."""
 
 from __future__ import annotations
@@ -65,24 +65,33 @@ def away(c, flight=True, fees=False, city="Montréal", start=40):
 
 
 class TestAsking:
-    def test_new_places_and_a_flight_are_asked_about(self, client):
+    def test_away_with_a_flight_is_asked_about(self, client):
         home(client)
-        away(client, city="")
+        away(client)
         [ask] = trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat())
-        assert ask["flight"] and not ask["fees"] and ask["place"] is None and ask["name"] == ""
+        assert ask["flight"] and not ask["fees"] and ask["place"] == "Montréal"
         assert ask["count"] == 6 and ask["days"] == 4
         assert ask["totals"] == [{"currency": "CAD", "amount": 540.0}]
+
+    def test_new_places_and_a_flight_without_a_city_are_not(self, client):
+        """trips@3: only geography makes a trip."""
+        home(client)
+        away(client, city="")
+        assert trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat()) == []
 
     def test_one_signal_is_not_enough(self, client):
         home(client)
         away(client, flight=False, city="")
         assert trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat()) == []
 
-    def test_fees_or_a_city_count_as_the_second_signal(self, client):
+    def test_fees_join_a_trip_away_but_never_make_one(self, client):
         home(client)
         away(client, flight=False, fees=True, city="")
+        assert trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat()) == []
+        fee = tx("FOREIGN TRANSACTION FEE", 3.1, day(70))
+        add(client, *[tx(f"PLACE {i}", 20.0, day(72 - i // 2), city="Lisbon") for i in range(4)], fee)
         [ask] = trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat())
-        assert ask["fees"]
+        assert ask["place"] == "Lisbon" and ask["fees"] and fee.fingerprint in ask["ids"]
 
     def test_the_city_names_it(self, client):
         home(client)
@@ -198,13 +207,141 @@ class TestTrips2:
         add(client, *[tx("CORNER GROCER", 9.0, day(n), city="Toronto") for n in (40, 39, 38, 37)])
         assert trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat()) == []
 
-    def test_a_flight_weeks_ahead_with_only_new_places(self, client):
+    def test_a_flight_with_only_new_places_is_never_a_trip(self, client):
         home(client)
         away(client, flight=False, city="")
-        add(client, tx("AIR CANADA", 318.2, day(52), category="Travel"))
+        add(client, tx("AIR CANADA", 318.2, day(52), category="Travel"),
+            tx("WESTJET", 210.0, day(41), category="Travel"))
         assert trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat()) == []
-        add(client, tx("WESTJET", 210.0, day(41), category="Travel"))        # the day before: a trip
-        assert len(trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat())) == 1
+
+
+class TestTrips3:
+    """trips@3 (product owner, 2026-11-29): only geography makes a trip;
+    flights and hotels join one afterwards."""
+
+    def her_case(self, c):
+        """Home in Toronto; on three days a Travel purchase and five new
+        places there, most with no city from the bank."""
+        home(c)
+        rows = [tx("AIR CANADA", 412.0, day(30), category="Travel", city="Toronto")]
+        rows += [tx(f"NEW PLACE {i}", 14.0 + i, day(30 - i // 2), city="Toronto" if i == 0 else "")
+                 for i in range(5)]
+        add(c, *rows)
+
+    def test_a_travel_purchase_and_new_places_at_home(self, client):
+        self.her_case(client)
+        assert trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat()) == []
+
+    def test_its_card_is_gone_from_home_and_quick_sort(self, client):
+        self.her_case(client)
+        ps.switched_on(client.st)
+        assert client.get("/api/review").get_json()["trip_asks"] == []
+        keys = client.get("/api/quick-sort?all=1").get_json()["keys"]
+        assert not [k for k in keys if k.startswith("trip:")]
+        items = client.get("/api/worth-a-look").get_json()["items"]
+        assert not [i for i in items if i["kind"] == "trip"]
+
+    def test_trips_she_answered_stay(self, client):
+        """A trip @2 made with her Yes, and dates she skipped, are hers."""
+        self.her_case(client)
+        rows = {t.description: t for t in client.st.all_transactions()}
+        made = trips.create(client.st, [rows["NEW PLACE 1"].fingerprint], "Staycation", "pearl",
+                            TODAY.isoformat())
+        trips._skip_dates(client.st, day(90), day(88))
+        client.get("/api/review")
+        assert trips.all_trips(client.st) == {made["id"]: made}
+        assert trips._skipped(client.st) == [[day(90), day(88)]]
+
+    def test_away_alone_is_enough(self, client):
+        home(client)
+        away(client, flight=False)
+        [ask] = trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat())
+        assert ask["place"] == "Montréal" and not ask["flight"]
+
+    def test_a_flight_two_months_ahead_joins_and_the_dates_stay_the_stay(self, client):
+        home(client)
+        rows = away(client, flight=False)
+        flight = tx("AIR CANADA", 386.0, day(97), category="Travel")
+        flight.raw["channel"] = "online"
+        add(client, flight)
+        [ask] = client.get("/api/trips/asks").get_json()["asks"]
+        assert flight.fingerprint in ask["ids"] and ask["flight"]
+        assert ask["start"] == day(40) and ask["end"] == day(37)
+        assert ask["totals"] == [{"currency": "CAD", "amount": round(221.8 + 386.0, 2)}]
+        trip = client.post(f"/api/trips/asks/{ask['id']}/yes").get_json()["trip"]
+        assert flight.fingerprint in trip["ids"] and (trip["start"], trip["end"]) == (day(40), day(37))
+        assert trips.summary(client.st, trips.all_trips(client.st)[trip["id"]])["totals"] == ask["totals"]
+        # Taking a row out keeps the stay's dates, not the flight's.
+        r = client.put(f"/api/trips/{trip['id']}", json={"remove": [rows["CAFE OLIMPICO"].fingerprint]})
+        assert (r.get_json()["trip"]["start"], r.get_json()["trip"]["end"]) == (day(39), day(37))
+
+    def test_a_flight_too_far_ahead_does_not(self, client):
+        home(client)
+        away(client, flight=False)
+        flight = tx("AIR CANADA", 386.0, day(40 + 7 * trips.BOOKED_WEEKS + 1), category="Travel")
+        add(client, flight)
+        [ask] = trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat())
+        assert flight.fingerprint not in ask["ids"] and not ask["flight"]
+
+    def test_a_booking_joins_the_trip_it_names(self, client):
+        """A hotel that names Lisbon joins the Lisbon trip, though the
+        Montréal trip comes first after it; a flight that names nothing
+        joins only the next trip after it."""
+        home(client)
+        away(client, flight=False)
+        hotel = tx("MARRIOTT LISBON", 520.0, day(90), category="Lodging")
+        flight = tx("AIR CANADA", 300.0, day(60), category="Travel")
+        add(client, *[tx(f"TASCA {i}", 20.0, day(80 - i // 2), city="Lisbon") for i in range(4)], hotel, flight)
+        by = {c["place"]: c for c in trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat())}
+        assert hotel.fingerprint in by["Lisbon"]["ids"] and by["Lisbon"]["hotel"]
+        assert hotel.fingerprint not in by["Montréal"]["ids"]
+        assert flight.fingerprint in by["Montréal"]["ids"] and flight.fingerprint not in by["Lisbon"]["ids"]
+
+    def test_a_night_at_a_hotel_at_home_joins_nothing(self, client):
+        home(client)
+        away(client, flight=False)
+        stay = tx("MARRIOTT TORONTO", 240.0, day(50), category="Lodging", city="Toronto")
+        add(client, stay)
+        [ask] = trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat())
+        assert stay.fingerprint not in ask["ids"]
+
+    def test_online_orders_with_foreign_fees_are_not_away(self, client):
+        home(client)
+        rows = []
+        for i in range(4):
+            t = tx(f"US SHOP {i}", 30.0 + i, day(40 - i // 2), city="Seattle")
+            t.raw["channel"] = "online"
+            rows += [t, tx("FOREIGN TRANSACTION FEE", 0.9 + i, day(40 - i // 2))]
+        rows += [tx(f"SHOPNUMBER{i}.COM", 80.0 + i, day(39), city="Austin") for i in range(3)]
+        add(client, *rows)
+        assert trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat()) == []
+
+    def test_a_ride_or_a_hotel_away_never_counts_as_being_there(self, client):
+        home(client)
+        ride = tx("QUICKRIDE", 18.0, day(40), city="Ottawa")
+        ride.raw["issuer_category"] = "Travel / Taxi"
+        add(client, ride, tx("MARRIOTT OTTAWA", 400.0, day(41), category="Lodging", city="Ottawa"),
+            tx("CAFE ONE", 9.0, day(40), city="Ottawa"), tx("CAFE TWO", 9.5, day(41), city="Ottawa"),
+            tx("CAFE THREE", 8.0, day(41), city="Ottawa"))
+        assert trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat()) == []
+
+    def test_the_same_city_name_in_another_country_is_away(self, client):
+        rows = [tx("CORNER GROCER", 40.0 + i, day(200 - i * 5), city="London") for i in range(30)]
+        rows += [tx(m, 20.0 + i, day(40 - i // 2), city="London") for i, m in enumerate(
+            ["PRET A MANGER", "BOROUGH MARKET", "FOYLES", "DISHOOM"])]
+        for t in rows:
+            t.raw["country"] = "CA" if t.description == "CORNER GROCER" else "GB"
+        add(client, *rows)
+        [ask] = trips.candidates(client.st, client.st.all_transactions(), TODAY.isoformat())
+        assert ask["place"] == "London" and ask["start"] == day(40)
+
+    def test_plaid_keeps_the_region_and_country(self):
+        from finance.ingest.plaid_source import map_plaid_transaction
+        t = map_plaid_transaction({"transaction_id": "x", "account_id": "a", "date": "2026-10-01",
+                                   "name": "CAFE", "amount": 5.0,
+                                   "location": {"city": "London", "region": "ON", "country": "CA"}},
+                                  {"a": {"account_id": "a", "name": "Visa", "type": "credit"}})
+        assert (t.raw["city"], t.raw["region"], t.raw["country"]) == ("London", "ON", "CA")
 
 
 class TestMakingAndChanging:

@@ -200,7 +200,7 @@ def income_kind_rules(st, txns, today, version):
 # ── trips.py: likely trips ────────────────────────────────────────────────
 
 def trips(st, txns, today, version):
-    """TR-01's likely trips: two kinds of signal agree."""
+    """TR-01's likely trips: away from home, in person (trips@3)."""
     from .. import trips as tr
     out = []
     for c in tr.candidates(st, txns, today):

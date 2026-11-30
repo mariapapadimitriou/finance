@@ -7,36 +7,34 @@ the trip renames the tag, and taking the tag off (Tags, TR-09) ends the trip.
 A trip never moves money between months: each row still counts in its own.
 
 AI only detects; she confirms. Pearl asks about a likely trip with one Quick
-sort card (TR-01), and only when two signals agree (product owner). Four
-kinds of signal:
+sort card (TR-01). trips@3 (product owner, 2026-11-29): only geography
+makes a trip. @2 still asked "were you away October 23–25" when she was at
+home in Toronto: a Travel purchase and a few new places there.
 
-* new places: a run of first-time merchants, at least RUN_MIN rows on two
-  or more days, no more than RUN_GAP days apart. Not in her first SETTLE
-  days of history, when every merchant is new;
-* away: a run of spending, as long, in one city (where Plaid gives one)
-  that isn't home, in person at AWAY_SHOPS places or more; an online
-  order's city is the shop's head office and never counts. Home is the
-  city she's mostly in around then, so a move doesn't make months of her
-  life "away"; a second trip to the same place, same hotel and
-  restaurants, is still away;
-* a booking: a flight (Travel, but never a ride, a fare or parking, which
-  the bank's old categories file under Travel) in the two weeks before or
-  during it, or a hotel (Lodging) then that isn't in her home city. With
-  only new places beside it, the booking must be BOOKED_NEAR days before
-  or during: one made weeks ahead is for a trip still to come;
-* foreign transaction fees during it (on two days or more, a run too);
-* gone from home: with away only, nothing spent in her home city on any of
-  those days, where she spends there most days around them (a road trip
-  with no booking, to a place she's been before).
+* Away: in-person spending in a city that isn't her home, at AWAY_SHOPS
+  places or more, RUN_MIN rows on two or more days no more than RUN_GAP
+  apart. Online orders never count (Plaid's channel, or a web address in
+  the name): their city is the shop's head office. Where Plaid gives the
+  country, the same city name in another country is away too. Home is
+  the city she's mostly in around then, so a move doesn't make months of
+  her life "away".
+* Never a trigger, alone or together: a flight, a hotel, a ride or any
+  Travel purchase; new places at home; foreign fees on online orders.
 
-A run of one kind and a second kind with it make an ask; one alone never
-does. Never when she spent in person in her home city on most of its days
-(a new neighbourhood, online orders), nor when the place is her home a
-month later (a move). trips@2, 2026-11-28: @1 asked a trip she never went
-on; tests/eval/fixtures/trips_*.json are the ways it could. Runs that touch are one trip. A stay longer than RUN_SPAN days isn't
-a trip (a work stint), and the same away city again within STINT_GAP days
-is the same stay. Her whole history counts, back to the first day: after
-Start over she's asked about every trip again, newest first.
+Never when she spent in person in her home city on most of its days, nor
+when the place is her home a month later (a move). Runs that touch are one
+trip. A stay longer than RUN_SPAN days isn't a trip (a work stint), and
+the same away city again within STINT_GAP days is the same stay.
+
+Once a trip is found, what she booked for it joins it (`_book`): a flight
+or hotel that names the place, bought up to NAMED_BEFORE days before;
+otherwise one bought up to BOOKED_WEEKS weeks before, for the next trip
+after it only. Foreign fees join on the days she spent away. Booked rows
+are on the ask and in its total, but the trip's dates stay the stay's.
+Asks are worked out on every read (nothing keeps them), so one @1 or @2
+asked that @3 wouldn't is gone from Home and Quick sort at once; trips she
+made and dates she skipped are hers and stay. Her whole history counts, back to the first day: after Start over she's
+asked about every trip again, newest first.
 
 Nothing groups until she says Yes. Skip and Pearl never asks about those
 dates again (`SKIPPED_KEY`). She can make a trip herself from Select (TR-07,
@@ -65,27 +63,27 @@ ENDED_KEEP = 20                     # the last few ended trips, for Undo
 PAST_DAYS = 120
 PAST_A_DAY = 3
 PAST_KEY = "trip_past_answered"     # {day, n}: past trips answered today
-RUN_MIN = 4                         # rows in a run of new places or away
+RUN_MIN = 4                         # rows in an away run
 RUN_GAP = 2                         # days between them, at most
 RUN_SPAN = 21                       # a run this long isn't a trip
 STINT_GAP = 7                       # the same away city again within a week: the same stay
-BEFORE = 14                         # a flight or hotel booked up to two weeks before
-SETTLE = 30                         # days of history before a merchant counts as "new"
 HOME_MONTHS = 2                     # home: her usual city within two months either side
 HOME_MIN = 10                       # rows with a city needed to say so; else her usual city overall
-AROUND = 28                         # "gone from home": the days either side that show her usual
-STEADY_DAYS = 14                    # at least this many of them in her history
-STEADY_SHARE = 0.5                  # and she spent in her home city on at least half
-# trips@2 (2026-11-28, a trip she never went on): what a booking, being
-# away and being at home need now. Plaid's old categories file taxis, ride
-# shares, transit and parking under Travel; none of them is a flight.
-GROUND = re.compile(r"taxi|ride ?share|car service|public transport|transit|parking|toll|gas station|"
-                    r"\bfuel\b|^TRANSPORTATION", re.I)
-BOOKED_NEAR = 3                     # with only new places, a booking this close before (or during)
 AWAY_SHOPS = 3                      # an away run: this many places in that one city
 AT_HOME_SHARE = 0.5                 # spent in her home city on more of its days than this: at home
 MOVED_AFTER = 31                    # the place is her home this many days after: she moved
-FEE =re.compile(r"\b(foreign transaction fee|forex fee|fx fee|foreign fee|non-sterling|conversion fee)\b", re.I)
+# trips@3: bookings join a trip found from geography. Most flights and
+# hotels are bought one to three months ahead; ten weeks covers the usual
+# lead time without reaching back to one bought for the trip before.
+BOOKED_WEEKS = 10
+NAMED_BEFORE = 183                  # one that names the place: up to six months ahead
+FEE_LAG = 3                         # a foreign fee posts up to this many days after the purchase
+# Plaid's old categories file taxis, ride shares, transit and parking under
+# Travel; none of them is a booking.
+GROUND = re.compile(r"taxi|ride ?share|car service|public transport|transit|parking|toll|gas station|"
+                    r"\bfuel\b|^TRANSPORTATION", re.I)
+WEB = re.compile(r"\bwww\.|\.(com|ca|net|org|io)\b|\bonline\b", re.I)
+FEE = re.compile(r"\b(foreign transaction fee|forex fee|fx fee|foreign fee|non-sterling|conversion fee)\b", re.I)
 
 
 class Problem(ValueError):
@@ -136,13 +134,19 @@ def _clean_name(st, name, keep: str | None = None) -> str:
     return name
 
 
-def _spans(st, ids: list[str]) -> tuple[str, str]:
-    days = sorted(t.date[:10] for t in (st.get_transaction(i) for i in ids) if t is not None)
+def _spans(st, ids: list[str], booked=()) -> tuple[str, str]:
+    """The stay's dates: a flight bought two months ahead is part of the
+    trip, but doesn't make it two months long (trips@3)."""
+    rows = [t for t in (st.get_transaction(i) for i in ids) if t is not None]
+    days = sorted(t.date[:10] for t in rows if t.fingerprint not in set(booked)) \
+        or sorted(t.date[:10] for t in rows)
     return days[0], days[-1]
 
 
-def create(st, ids: list[str], name: str, by: str, today: str, place: str | None = None) -> dict:
-    """Make a trip of these rows (Pearl's ask said Yes, or Select › Make a trip)."""
+def create(st, ids: list[str], name: str, by: str, today: str, place: str | None = None,
+           booked: list[str] | None = None) -> dict:
+    """Make a trip of these rows (Pearl's ask said Yes, or Select › Make a trip).
+    `booked`: those of them bought ahead for it (trips@3)."""
     ids = list(dict.fromkeys(i for i in ids if st.get_transaction(i) is not None))
     if not ids:
         raise Problem("Pick the transactions first.")
@@ -150,9 +154,12 @@ def create(st, ids: list[str], name: str, by: str, today: str, place: str | None
     if any(i in taken for i in ids):
         raise Problem("Some of these are already in a trip.")
     name = _clean_name(st, name)
-    start, end = _spans(st, ids)
+    booked = [i for i in (booked or []) if i in ids]
+    start, end = _spans(st, ids, booked)
     trip = {"id": uuid.uuid4().hex[:12], "name": name, "ids": ids, "start": start, "end": end,
             "place": place, "by": by, "at": _now(), "day": today}
+    if booked:
+        trip["booked"] = booked
     trips = all_trips(st)
     trips[trip["id"]] = trip
     _save(st, TRIPS_KEY, trips)
@@ -191,7 +198,9 @@ def change(st, trip_id: str, add: list[str] | None = None, remove: list[str] | N
         return {**trip, "ended": True}
     st.tag_rows(add, [trip["name"]], [])
     st.tag_rows(remove, [], [trip["name"]])
-    trip["start"], trip["end"] = _spans(st, trip["ids"])
+    if trip.get("booked"):
+        trip["booked"] = [i for i in trip["booked"] if i in trip["ids"]]
+    trip["start"], trip["end"] = _spans(st, trip["ids"], trip.get("booked") or ())
     _save(st, TRIPS_KEY, trips)
     return trip
 
@@ -239,7 +248,7 @@ def restore(st, trip_id: str) -> dict | None:
     trip["name"] = _clean_name(st, trip["name"])
     if entry.get("skipped"):
         _unskip_dates(st, trip["start"], trip["end"])
-    trip["start"], trip["end"] = _spans(st, trip["ids"])
+    trip["start"], trip["end"] = _spans(st, trip["ids"], trip.get("booked") or ())
     trips = all_trips(st)
     trips[trip_id] = trip
     _save(st, TRIPS_KEY, trips)
@@ -311,15 +320,33 @@ def _city(t: Transaction) -> str:
     return " ".join(str((t.raw or {}).get("city") or "").split())
 
 
+def _country(t: Transaction) -> str:
+    return str((t.raw or {}).get("country") or "").strip().upper()
+
+
 def _online(t: Transaction) -> bool:
-    """Bought online (Plaid's payment channel): its city is the shop's head
-    office, not where she was."""
-    return str((t.raw or {}).get("channel") or "").lower() == "online"
+    """Bought online (Plaid's payment channel, or a web address in its name):
+    its city is the shop's head office, not where she was."""
+    raw = t.raw or {}
+    if str(raw.get("channel") or "").lower() == "online":
+        return True
+    return bool(WEB.search(f"{t.description or ''} {raw.get('plaid_name') or ''}"))
 
 
 def _ground(t: Transaction) -> bool:
     """A ride, a fare or parking, whatever the bank files it under."""
     return bool(GROUND.search(str((t.raw or {}).get("issuer_category") or "")))
+
+
+def _travel(t: Transaction) -> bool:
+    """A flight, a hotel, a ride or any Travel purchase: never a trigger."""
+    issuer = str((t.raw or {}).get("issuer_category") or "").upper()
+    return (t.category or "") in ("Travel", "Lodging") or issuer.startswith("TRAVEL") or _ground(t)
+
+
+def _booking(t: Transaction) -> bool:
+    """A flight or a hotel: bought for a trip, and joins one (trips@3)."""
+    return _spending(t) and _travel(t) and not _ground(t)
 
 
 def _spending(t: Transaction) -> bool:
@@ -339,13 +366,14 @@ def _month_no(day: str) -> int:
 
 
 def _homes(txns: list[Transaction]):
-    """Her home city on a given day: the city she's mostly in within
-    HOME_MONTHS either side, or her usual city overall where that window
-    has too few cities to say. Never a fixed place (no city is hard-coded)."""
+    """Her home city on a given day: the city she's mostly in (in person)
+    within HOME_MONTHS either side, or her usual city overall where that
+    window has too few cities to say. Never a fixed place (no city is
+    hard-coded)."""
     by_month: dict[int, Counter] = {}
     for t in txns:
         c = _city(t)
-        if c:
+        if c and not _online(t):
             by_month.setdefault(_month_no(_day(t)), Counter())[c] += 1
     overall = sum(by_month.values(), Counter())
     usual = overall.most_common(1)[0][0] if overall else ""
@@ -383,126 +411,139 @@ def _stints(runs: list[list[Transaction]]) -> list[list[Transaction]]:
     return out
 
 
-def _windows(kinds: dict[str, list[list[Transaction]]]) -> list[dict]:
-    """Every run, with the runs that touch it (RUN_GAP days or less), as one
-    span of dates with the kinds of run in it."""
-    spans = sorted((_day(r[0]), _day(r[-1]), k) for k, runs in kinds.items() for r in runs)
+def _windows(runs: list[list[Transaction]]) -> list[dict]:
+    """Away runs that touch (RUN_GAP days or less) as one span of dates: a
+    trip to two cities is one trip."""
     out: list[dict] = []
-    for start, end_, kind in spans:
+    for run in sorted(runs, key=lambda r: (_day(r[0]), _day(r[-1]))):
+        start, end_ = _day(run[0]), _day(run[-1])
         if out and _gap(out[-1]["end"], start) <= RUN_GAP:
             out[-1]["end"] = max(out[-1]["end"], end_)
-            out[-1]["kinds"].add(kind)
+            out[-1]["cities"].update(_city(t) for t in run)
         else:
-            out.append({"start": start, "end": end_, "kinds": {kind}})
+            out.append({"start": start, "end": end_, "cities": {_city(t) for t in run}})
+    return out
+
+
+def _names(t: Transaction, city: str) -> bool:
+    """The booking names the place ("HOTEL AVENIDA LISBON"), or was charged
+    there."""
+    if not city:
+        return False
+    if _city(t).lower() == city.lower():
+        return True
+    text = f" {t.description or ''} {t.merchant or ''} {(t.raw or {}).get('plaid_name') or ''} ".lower()
+    return re.search(rf"\b{re.escape(city.lower())}\b", text) is not None
+
+
+def _book(found: list[dict], bookings: list[Transaction], places: set[str]) -> dict[str, list[Transaction]]:
+    """trips@3: each flight or hotel joins at most one trip found from
+    geography. First, one that names a trip's place, bought up to
+    NAMED_BEFORE days before it (or during); then, by timing, the next trip
+    after it, if that starts within BOOKED_WEEKS weeks. One that names
+    another place she's spent in (her home: a night at a hotel there, or a
+    trip Pearl didn't find) joins none."""
+    out: dict[str, list[Transaction]] = {w["id"]: [] for w in found}
+    left = []
+    for t in bookings:
+        named = [w for w in found if w["end"] >= _day(t)
+                 and (date.fromisoformat(w["start"]) - timedelta(days=NAMED_BEFORE)).isoformat() <= _day(t)
+                 and any(_names(t, c) for c in w["cities"])]
+        if named:
+            out[min(named, key=lambda w: w["start"])["id"]].append(t)
+        elif not any(_names(t, c) for c in places):
+            left.append(t)
+    for t in left:
+        nxt = [w for w in found if w["end"] >= _day(t)
+               and (date.fromisoformat(w["start"]) - timedelta(weeks=BOOKED_WEEKS)).isoformat() <= _day(t)]
+        if nxt:
+            out[min(nxt, key=lambda w: w["start"])["id"]].append(t)
     return out
 
 
 def candidates(st, txns: list[Transaction], today: str) -> list[dict]:
-    """Likely trips Pearl may ask about, across her whole history: two kinds
-    of signal agree, none overlapping a trip or dates she skipped, newest
-    first (the one she remembers best, and the one that matters to this
-    month, comes first; each is still its own question). None while a
-    bank's history is still coming in (after Start over or a new link): a
-    recent slice alone would make every merchant look new."""
+    """Likely trips Pearl may ask about, across her whole history: in-person
+    spending away from home on two days or more (trips@3: geography only),
+    none overlapping a trip or dates she skipped, newest first (the one she
+    remembers best, and the one that matters to this month, comes first;
+    each is still its own question). None while a bank's history is still
+    coming in (after Start over or a new link)."""
     if not st.plaid_history_ready(today):
         return []
     spend = sorted((t for t in txns if _spending(t) or FEE.search(t.description or "")),
                    key=lambda t: (t.date, t.fingerprint))
     if not spend:
         return []
-    first_day = min(_day(t) for t in txns)
-    settled = (date.fromisoformat(first_day) + timedelta(days=SETTLE)).isoformat()
     home = _homes(txns)
-    first_seen: dict[str, str] = {}
-    for t in spend:
-        k = merchant_key(t.merchant or "")
-        if k and k not in first_seen:
-            first_seen[k] = _day(t)
+    countries = Counter(_country(t) for t in spend if _country(t) and _city(t) and not _online(t)
+                        and _city(t) == home(_day(t)))
+    home_country = countries.most_common(1)[0][0] if countries else ""
     fee_rows = [t for t in spend if FEE.search(t.description or "")]
-    # What she spent there: not the flight, the hotel or the fee, which are
-    # signals of their own.
-    there = [t for t in spend if t.amount > 0 and (t.category or "") not in ("Travel", "Lodging")
-             and not FEE.search(t.description or "")]
-    new = [t for t in there if _day(t) >= settled and first_seen.get(merchant_key(t.merchant or "")) == _day(t)]
-
-    def enough(run: list[Transaction], rows: int) -> bool:
-        return len(run) >= rows and len({_day(t) for t in run}) >= 2
-
-    # Away is in one place, in person: a run in that city, at a few places.
-    # An online order's city is its head office (trips@2).
-    away = [t for t in there if _city(t) and not _online(t) and _city(t) != home(_day(t))]
-    by_city: dict[str, list[Transaction]] = {}
-    for t in away:
-        by_city.setdefault(_city(t), []).append(t)
-    away_runs = [r for rows in by_city.values() for r in _stints(_runs(rows))
-                 if enough(r, RUN_MIN) and len({merchant_key(t.merchant or "") for t in r}) >= AWAY_SHOPS]
-
-    windows = _windows({
-        "new": [r for r in _runs(new) if enough(r, RUN_MIN)],
-        "away": away_runs,
-        "fees": [r for r in _runs(fee_rows) if enough(r, 2)],
-    })
-    flights_all = [t for t in spend if t.category == "Travel" and not _ground(t)]
-    hotels_all = [t for t in spend if t.category == "Lodging" and not (_city(t) and _city(t) == home(_day(t)))]
+    # What she spent there, in person. Never the flight, the hotel, a ride
+    # or the fee: none of them is a trigger.
+    there = [t for t in spend if not _travel(t) and not FEE.search(t.description or "")]
     there_days = [_day(t) for t in there]
-    at_home = {_day(t) for t in there if _city(t) and not _online(t) and _city(t) == home(_day(t))}
 
-    def gone_from_home(start: str, end_: str) -> bool:
-        """Nothing spent at home those days, where she spends there most days
-        around them: a home with steady daily spending, so a quiet spell
-        isn't taken for being away."""
-        s, e = date.fromisoformat(start), date.fromisoformat(end_)
-        if any((s + timedelta(days=i)).isoformat() in at_home for i in range((e - s).days + 1)):
+    def is_away(t: Transaction) -> bool:
+        if not _city(t) or _online(t):
             return False
-        near = [d for d in ((s - timedelta(days=i)).isoformat() for i in range(1, AROUND + 1))
-                if d >= first_day] + \
-               [d for d in ((e + timedelta(days=i)).isoformat() for i in range(1, AROUND + 1))
-                if d < today]
-        return len(near) >= STEADY_DAYS and sum(d in at_home for d in near) >= STEADY_SHARE * len(near)
-    busy = [(t["start"], t["end"]) for t in all_trips(st).values()] + [tuple(s) for s in _skipped(st)]
-    taken = trip_of(st)
-    out = []
-    for w in windows:
+        if _city(t) != home(_day(t)):
+            return True
+        return bool(home_country and _country(t) and _country(t) != home_country)
+
+    at_home = {_day(t) for t in there if _city(t) and not _online(t) and not is_away(t)}
+    by_city: dict[str, list[Transaction]] = {}
+    for t in there:
+        if is_away(t):
+            by_city.setdefault(_city(t), []).append(t)
+    runs = [r for rows in by_city.values() for r in _stints(_runs(rows))
+            if len(r) >= RUN_MIN and len({_day(t) for t in r}) >= 2
+            and len({merchant_key(t.merchant or "") for t in r}) >= AWAY_SHOPS]
+
+    found = []
+    for w in _windows(runs):
         start, end_ = w["start"], w["end"]
         span = _gap(start, end_) + 1
         if span > RUN_SPAN or end_ >= today:
             continue                                        # a stint, or not over yet
-        if any(_overlaps((start, end_), b) for b in busy):
-            continue
-        before = (date.fromisoformat(start) - timedelta(days=BEFORE)).isoformat()
-        after = (date.fromisoformat(end_) + timedelta(days=3)).isoformat()
-        flights = [t for t in flights_all if before <= _day(t) <= end_]
-        hotels = [t for t in hotels_all if before <= _day(t) <= end_]
-        fees = [t for t in fee_rows if start <= _day(t) <= after]
-        inside = there[bisect_left(there_days, start):bisect_right(there_days, end_)]
-        with_city = [t for t in inside if _city(t) and not _online(t)]
-        elsewhere = Counter(_city(t) for t in with_city if _city(t) != home(_day(t)))
-        top = elsewhere.most_common(1)
-        place = top[0][0] if top and top[0][1] * 2 >= len(with_city) else None
-        away_ = "away" in w["kinds"] or place is not None
         s, e = date.fromisoformat(start), date.fromisoformat(end_)
         days = [(s + timedelta(days=i)).isoformat() for i in range(span)]
         if sum(d in at_home for d in days) > AT_HOME_SHARE * span:
             continue                                        # she spent at home on most of those days
-        city = place or (top[0][0] if top else None)
+        inside = there[bisect_left(there_days, start):bisect_right(there_days, end_)]
+        top = Counter(_city(t) for t in inside if is_away(t)).most_common(1)
+        place = top[0][0] if top else None
         later = (e + timedelta(days=MOVED_AFTER)).isoformat()
-        if city and later < today and home(later) == city:
+        # (Her home's name in another country is never a move there.)
+        if place and later < today and home(later) == place != home(start):
             continue                                        # she moved there
-        # With only new places to go on, a booking weeks before is for a
-        # trip still to come.
-        near = (s - timedelta(days=BOOKED_NEAR)).isoformat()
-        booked = bool(flights or hotels) if away_ or fees or "fees" in w["kinds"] \
-            else any(near <= _day(t) <= end_ for t in flights + hotels)
-        signals = ["new" in w["kinds"], away_, booked, "fees" in w["kinds"] or bool(fees),
-                   away_ and gone_from_home(start, end_)]
-        if sum(signals) < 2:
-            continue                                        # one signal is not enough
-        rows = inside + flights + hotels + fees
-        picked = {t.fingerprint: t for t in sorted(rows, key=lambda t: t.date)}
+        found.append({**w, "id": f"{start}:{end_}", "span": span, "place": place, "inside": inside,
+                      "away_days": {_day(t) for t in inside if is_away(t)}})
+    # Bookings join a trip before any is left out, so one bought for a trip
+    # she already has or skipped never joins another.
+    places = {_city(t) for t in there if _city(t) and not _online(t)}
+    booked = _book(found, [t for t in spend if _booking(t)], places)
+    busy = [(t["start"], t["end"]) for t in all_trips(st).values()] + [tuple(x) for x in _skipped(st)]
+    taken = trip_of(st)
+    out = []
+    for w in found:
+        start, end_ = w["start"], w["end"]
+        if any(_overlaps((start, end_), b) for b in busy):
+            continue
+        mine = booked[w["id"]]
+        # A foreign fee joins on the days she spent away in person, never
+        # for an online order.
+        fees = [t for t in fee_rows
+                if any((date.fromisoformat(_day(t)) - timedelta(days=k)).isoformat() in w["away_days"]
+                       for k in range(FEE_LAG + 1))]
+        picked = {t.fingerprint: t for t in sorted(w["inside"] + mine + fees, key=lambda t: t.date)}
         ids = [i for i in picked if i not in taken]
-        trip = {"id": f"{start}:{end_}", "key": f"trip:{start}:{end_}", "ids": ids,
-                "start": start, "end": end_, "days": span, "place": place,
-                "flight": bool(flights), "hotel": bool(hotels), "fees": bool(fees),
+        place = w["place"]
+        trip = {"id": w["id"], "key": f"trip:{w['id']}", "ids": ids,
+                "booked": [t.fingerprint for t in mine if t.fingerprint in ids and _day(t) < start],
+                "start": start, "end": end_, "days": w["span"], "place": place,
+                "flight": any((t.category or "") != "Lodging" for t in mine),
+                "hotel": any((t.category or "") == "Lodging" for t in mine), "fees": bool(fees),
                 "name": f"Trip to {place}" if place else ""}
         out.append({**summary(st, trip, [picked[i] for i in ids]), **trip})
     out.sort(key=lambda c: (c["end"], c["start"]), reverse=True)
@@ -570,7 +611,8 @@ def ask_yes(st, cid: str, today: str, txns: list[Transaction] | None = None) -> 
     if cand is None:
         return None
     name = cand["name"] or _free_name(st, "Trip")
-    trip = create(st, cand["ids"], name, "pearl", today, place=cand["place"])
+    trip = create(st, cand["ids"], name, "pearl", today, place=cand["place"],
+                  booked=cand.get("booked"))
     _said(st, cand, "yes", today)
     _count_past(st, cand, today)
     return trip

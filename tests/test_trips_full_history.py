@@ -227,14 +227,15 @@ class TestStartOver:
 
 
 class TestGoneFromHomeNeedsASteadyHome:
-    def test_quiet_at_home_is_not_gone(self, client):
-        """She rarely spends at home (every fifth day): a few days without a
-        home row says nothing, so away alone isn't asked about."""
+    def test_quiet_at_home_and_away_is_still_a_trip(self, client):
+        """trips@3 (2026-11-29): being away is enough on its own. She rarely
+        spends at home (every fifth day), and both visits to Picton are
+        asked about, the second as much as the first."""
         rows = [tx("CORNER GROCER", 30.0 + n % 7, day(n), city=HOME) for n in range(300, 0, -5)]
         for a in (250, 160):
             rows += [tx(m, 14.0 + 5 * i + a / 1000, day(a - i), city="Picton") for i, m in enumerate(ROAD_PLACES)]
         ingest(client.st, IngestResult(rows, "visa"))
-        assert [a["start"] for a in asks(client)] == [day(250)]     # only the first, by its new places
+        assert [a["start"] for a in asks(client)] == [day(160), day(250)]
 
 
 class TestHistoryStillComingIn:

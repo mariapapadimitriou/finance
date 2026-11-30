@@ -333,7 +333,7 @@ class TestSummary:
         signals.outcome(st, "trips", "t8", "trip", "skip")
         signals.outcome(st, "trips", "t0", "trip", "undo")
         (row,) = signals.summary(st)["detectors"]
-        assert row["detector"] == "trips" and row["version"] == "2"
+        assert row["detector"] == "trips" and row["version"] == "3"
         assert row["yes"] == 4 and row["not_this"] == 1 and row["skip"] == 1
         assert row["precision"] == 0.8 and row["undo_rate"] == 0.25
         assert row["detections"] == 6 and row["answered"] == 7
