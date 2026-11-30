@@ -49,15 +49,17 @@ def _a_purchase(client) -> str:
 # request since finance/request_tx.py (2026-11-19); a warm instance keeps the
 # ledger, the review and the store's reads for one ledger version between
 # requests (finance/memo.py), which is why a read is a handful of statements.
-# +3 on Home and the calendar since 2026-11-28: From last month is the month
-# picker's Leftover (api._month_results), which reads the list's rows.
+# 2026-11-29: the store's account reads (accounts, account_sync_rules,
+# manual_accounts) are kept like the rest, which took back the +3 From last
+# month added (api._month_results reads the list's rows) and more: Home
+# 31 -> 14, the calendar 12 -> 6, the list 6 -> 3, Accounts 18 -> 11.
 READS = {
-    "/api/home": (1, 31),
-    "/api/transactions/list?limit=25&offset=0": (1, 6),
+    "/api/home": (1, 14),
+    "/api/transactions/list?limit=25&offset=0": (1, 3),
     "/api/review": (1, 2),
     "/api/quick-sort": (1, 3),
-    "/api/calendar?month=2026-09": (1, 12),
-    "/api/accounts/overview": (1, 18),
+    "/api/calendar?month=2026-09": (1, 6),
+    "/api/accounts/overview": (1, 11),
 }
 
 

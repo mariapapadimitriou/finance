@@ -2551,6 +2551,7 @@ class Store:
                 updated += max(cur.rowcount or 0, 0)
         return updated
 
+    @remembered
     def accounts(self) -> list[dict]:
         with self.conn() as c:
             rows = c.execute(
@@ -2652,6 +2653,7 @@ class Store:
     # ── Starting over ────────────────────────────────────────────────────────
     # ── Which accounts to sync ───────────────────────────────────────────
 
+    @remembered
     def account_sync_rules(self) -> dict[str, dict]:
         """Every account this app has seen from a bank, keyed by account id."""
         with self.conn() as c:
@@ -3734,6 +3736,7 @@ class Store:
     # ── Balances added by hand (AM-05, AM-06) ────────────────────────────
     MANUAL_KINDS = ("chequing", "savings", "investment", "credit")
 
+    @remembered
     def manual_accounts(self) -> list[dict]:
         with self.conn() as c:
             rows = c.execute("SELECT * FROM manual_accounts ORDER BY id").fetchall()

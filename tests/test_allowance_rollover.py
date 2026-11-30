@@ -96,6 +96,46 @@ def test_pay_on_the_29th_stays_in_its_month(w):
     assert home["amount"] == 20000
 
 
+def income_row(home):
+    return next(r for r in home["rows"] if r["key"] == "income")["amount"]
+
+
+def test_told_income_counts_early_pay_once(w):
+    # She told Pearl $5,000 a month; November's pay landed on Oct 30. It's in
+    # October's Leftover, so November's told figure leaves it out: once.
+    w.load(*pay((prev(2), OCT)), row(-5000, "PAYROLL ACME", f"{OCT}-30", category="Income"))
+    assert months(w)[OCT]["income"] == 10000
+    home = w.home()
+    assert income_row(home) == 0
+    assert carried(w)["amount"] == months(w)[OCT]["left"] == 15000
+    assert home["amount"] == 15000
+
+
+def test_told_income_with_pay_at_the_end_of_each_month_is_unchanged(w):
+    # Paid on the 30th every month: October's pay is October's, and
+    # November still expects its own.
+    w.load(*[row(-5000, "PAYROLL ACME", f"{m}-30", category="Income") for m in (prev(2), OCT)])
+    assert income_row(w.home()) == 5000
+
+
+def test_told_income_with_no_early_pay_is_unchanged(w):
+    w.load(*pay((prev(2), OCT)))
+    home = w.home()
+    assert income_row(home) == 5000
+    assert home["amount"] == 5000 + months(w)[OCT]["left"]
+
+
+def test_detected_early_pay_is_unchanged(w):
+    # Pay Pearl found is counted by its paydays, never by the told figure.
+    w.st.set_setting("home_income", "")
+    w.load(*pay((prev(3), prev(2), OCT)),
+           row(-5000, "PAYROLL ACME", f"{OCT}-30", category="Income"))
+    home = w.home()
+    assert next(r for r in home["rows"] if r["key"] == "income")["source"] == "detected"
+    assert income_row(home) == 0
+    assert home["amount"] == months(w)[OCT]["left"] == 20000
+
+
 def test_a_late_refund_adds(w):
     ids = w.load(*pay((OCT, MONTH)), row(800, "DINNER", f"{OCT}-25", category="Dining"),
                  row(-600, "INTERAC E-TRANSFER FROM SAM", f"{MONTH}-03", who="Sam"))
