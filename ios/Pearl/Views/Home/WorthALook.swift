@@ -164,6 +164,9 @@ struct WorthRow: View {
     let onNotNow: () -> Void
     let onGotIt: () -> Void
     var onSheet: () -> Void = {}
+    /// MR-02 (THL-311): the review's Worth a look leaves the amount out;
+    /// the line under the title says it.
+    var showAmount = true
 
     var body: some View {
         if let ack = item.ack {
@@ -214,11 +217,12 @@ struct WorthRow: View {
                     .lineLimit(2)
                 if let sub = item.sub {
                     // `.row .s`: 13, muted.
-                    Text(sub).font(Nacre.footnote).foregroundColor(Pearl.muted).lineLimit(2)
+                    // MR-02 draws it without the full stop.
+                    Text(showAmount || !sub.hasSuffix(".") ? sub : String(sub.dropLast())).font(Nacre.footnote).foregroundColor(Pearl.muted).lineLimit(2)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if let amount = item.amount {
+            if showAmount, let amount = item.amount {
                 // WL-20 / WL-21: a bill's amount is spending (`money-out`).
                 Text(amount).font(.custom("Figtree-SemiBold", size: 16, relativeTo: .body))
                     .monospacedDigit().foregroundColor(item.sheet != nil ? Pearl.moneyOut : Pearl.ink)

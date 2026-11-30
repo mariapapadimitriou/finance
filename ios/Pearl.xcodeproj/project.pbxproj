@@ -38,6 +38,7 @@
 		2F4C0C7609E5463A942F8A95 /* CantReachPearl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A63598F9E77CC8D06E677A1 /* CantReachPearl.swift */; };
 		9775975AEB591808355F434E /* HomeAsks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B5E17D0B5B7351F4B1EF609 /* HomeAsks.swift */; };
 		F2D60DB16AD29DE5F442BC38 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 663F7C177E913CEBE0B53FA5 /* HomeView.swift */; };
+		E6EA9D555C6F020162BA1421 /* MonthReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CC7179117BDAA139ADEF181 /* MonthReview.swift */; };
 		11991F064129B8D80C6CB502 /* OwedViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C93CED67E803BE21967A343B /* OwedViews.swift */; };
 		C0804EE731DDD00093F0F997 /* WorthALook.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0DE1D8FD3A21813AB7549C1 /* WorthALook.swift */; };
 		761021D767035875CEE31FD0 /* AccountSetupViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84CD196F060DC9CE7C1DBE61 /* AccountSetupViews.swift */; };
@@ -122,6 +123,7 @@
 		408B467F717ECB889BDC7C17 /* FewerTapsHomeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A184ADCF6148308522099E40 /* FewerTapsHomeUITests.swift */; };
 		10399355D115163613F57163 /* FewerTapsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D05A9DA6D10CECA409A1541 /* FewerTapsUITests.swift */; };
 		F6559E96041ACD56C22514F9 /* GaugeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5091F4D530CD334A9D573D16 /* GaugeUITests.swift */; };
+		3216FE0F090E3CF5D7CE3F60 /* MonthReviewUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CE32B0166811FABC5425CBC /* MonthReviewUITests.swift */; };
 		CDB1FB14ECC588122F3CE128 /* OverUnderUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73F2C41C66637E36C1D77050 /* OverUnderUITests.swift */; };
 		C4D449BAF44C6DF24B4410D9 /* PersonJourneysUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33A599E2CA5F3A2F441A0DAE /* PersonJourneysUITests.swift */; };
 		B8087047BA447D15D66176FC /* QuickSortCategoryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAE25B547263E40ECA3F49B2 /* QuickSortCategoryUITests.swift */; };
@@ -149,6 +151,7 @@
 		A184ADCF6148308522099E40 /* FewerTapsHomeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FewerTapsHomeUITests.swift; sourceTree = "<group>"; };
 		1D05A9DA6D10CECA409A1541 /* FewerTapsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FewerTapsUITests.swift; sourceTree = "<group>"; };
 		5091F4D530CD334A9D573D16 /* GaugeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GaugeUITests.swift; sourceTree = "<group>"; };
+		5CE32B0166811FABC5425CBC /* MonthReviewUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthReviewUITests.swift; sourceTree = "<group>"; };
 		73F2C41C66637E36C1D77050 /* OverUnderUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverUnderUITests.swift; sourceTree = "<group>"; };
 		33A599E2CA5F3A2F441A0DAE /* PersonJourneysUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonJourneysUITests.swift; sourceTree = "<group>"; };
 		AAE25B547263E40ECA3F49B2 /* QuickSortCategoryUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSortCategoryUITests.swift; sourceTree = "<group>"; };
@@ -188,6 +191,7 @@
 		1A63598F9E77CC8D06E677A1 /* CantReachPearl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CantReachPearl.swift; sourceTree = "<group>"; };
 		6B5E17D0B5B7351F4B1EF609 /* HomeAsks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeAsks.swift; sourceTree = "<group>"; };
 		663F7C177E913CEBE0B53FA5 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		6CC7179117BDAA139ADEF181 /* MonthReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthReview.swift; sourceTree = "<group>"; };
 		C93CED67E803BE21967A343B /* OwedViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OwedViews.swift; sourceTree = "<group>"; };
 		F0DE1D8FD3A21813AB7549C1 /* WorthALook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorthALook.swift; sourceTree = "<group>"; };
 		84CD196F060DC9CE7C1DBE61 /* AccountSetupViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSetupViews.swift; sourceTree = "<group>"; };
@@ -314,6 +318,7 @@
 				A184ADCF6148308522099E40 /* FewerTapsHomeUITests.swift */,
 				1D05A9DA6D10CECA409A1541 /* FewerTapsUITests.swift */,
 				5091F4D530CD334A9D573D16 /* GaugeUITests.swift */,
+				5CE32B0166811FABC5425CBC /* MonthReviewUITests.swift */,
 				73F2C41C66637E36C1D77050 /* OverUnderUITests.swift */,
 				33A599E2CA5F3A2F441A0DAE /* PersonJourneysUITests.swift */,
 				AAE25B547263E40ECA3F49B2 /* QuickSortCategoryUITests.swift */,
@@ -436,6 +441,7 @@
 				1A63598F9E77CC8D06E677A1 /* CantReachPearl.swift */,
 				6B5E17D0B5B7351F4B1EF609 /* HomeAsks.swift */,
 				663F7C177E913CEBE0B53FA5 /* HomeView.swift */,
+				6CC7179117BDAA139ADEF181 /* MonthReview.swift */,
 				C93CED67E803BE21967A343B /* OwedViews.swift */,
 				F0DE1D8FD3A21813AB7549C1 /* WorthALook.swift */,
 			);
@@ -674,6 +680,7 @@
 				2F4C0C7609E5463A942F8A95 /* CantReachPearl.swift in Sources */,
 				9775975AEB591808355F434E /* HomeAsks.swift in Sources */,
 				F2D60DB16AD29DE5F442BC38 /* HomeView.swift in Sources */,
+				E6EA9D555C6F020162BA1421 /* MonthReview.swift in Sources */,
 				11991F064129B8D80C6CB502 /* OwedViews.swift in Sources */,
 				C0804EE731DDD00093F0F997 /* WorthALook.swift in Sources */,
 				761021D767035875CEE31FD0 /* AccountSetupViews.swift in Sources */,
@@ -757,6 +764,7 @@
 				408B467F717ECB889BDC7C17 /* FewerTapsHomeUITests.swift in Sources */,
 				10399355D115163613F57163 /* FewerTapsUITests.swift in Sources */,
 				F6559E96041ACD56C22514F9 /* GaugeUITests.swift in Sources */,
+				3216FE0F090E3CF5D7CE3F60 /* MonthReviewUITests.swift in Sources */,
 				CDB1FB14ECC588122F3CE128 /* OverUnderUITests.swift in Sources */,
 				C4D449BAF44C6DF24B4410D9 /* PersonJourneysUITests.swift in Sources */,
 				B8087047BA447D15D66176FC /* QuickSortCategoryUITests.swift in Sources */,

@@ -60,7 +60,6 @@ BILL_DAYS = 3
 CARD_DAYS = 5
 UNSETTLED_DAYS = 7
 UNPAID_DAYS = 21
-NEW_MONTH_DAYS = 3
 # Good news: money less than last month by at least this much.
 LESS_BY = 20.0
 COMPARE = {"Food Delivery": "takeout", "Dining": "dining out"}
@@ -422,20 +421,6 @@ def _unpaid(ctx: _Ctx, owed: dict) -> list[dict]:
     return out
 
 
-def _new_month(ctx: _Ctx) -> list[dict]:
-    """The first days of a month, once the Allowance has a number."""
-    if ctx.today.day > NEW_MONTH_DAYS:
-        return []
-    sts = core._home_sts(ctx.st, ctx.txns, ctx.today)
-    shown = sts.get("shown")
-    if shown is None or sts.get("state") != "ok":
-        return []
-    month = ctx.today.strftime("%Y-%m")
-    return [_item(f"new_month:{month}", "new_month", "heads_up",
-                  f"New month · Allowance is ${int(shown):,}", "calendar", "rose",
-                  target={"screen": "allowance", "month": month})]
-
-
 def _paycheque(ctx: _Ctx, review: dict) -> list[dict]:
     """T-74: a month that held a third paycheque (review's three_pay_month,
     what Home's note showed), until she says Got it."""
@@ -516,7 +501,9 @@ def candidates(st, today: date) -> list[dict]:
         _subscriptions(ctx), _price_rises(ctx), _forgotten(ctx), _duplicates(ctx, review),
         # Plan pace waits while Your plan is parked (no item opens it).
         _bills_due(ctx), _cards_due(ctx), _unsettled(ctx, owed), _unpaid(ctx, owed),
-        _new_month(ctx), _paycheque(ctx, review), _piggy_halfway(ctx), _month_compare(ctx),
+        # The monthly review's card replaces "New month · Allowance is $X"
+        # (THL-311, finance/month_review.py).
+        _paycheque(ctx, review), _piggy_halfway(ctx), _month_compare(ctx),
     ]
     out = []
     for order, group in enumerate(groups):

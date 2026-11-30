@@ -46,12 +46,15 @@ struct HomeView: View {
     @State private var linkingBank = false
     /// The new-month item scrolls Home back to its Allowance.
     @State private var toOrb = 0
+    /// MR-01 (THL-311): last month's review, the 1st to the 7th.
+    @State private var monthReview: MonthReviewCard?
 
     /// AP-HomeCalm is a moment (`.moment`): the full nacre; a busy Home is
     /// a tab root (dirA.css `--ground-wash`).
     private var calm: Bool {
         guard let home = home else { return false }
         return HomeFeed.calm(home: home, setup: setup, owed: owed, worth: worth) && payAsk == nil && !home.noBank
+            && monthReview == nil
     }
 
     var body: some View {
@@ -62,7 +65,7 @@ struct HomeView: View {
                          offlineSince: offline ? loadedAt : nil, sorting: opening,
                          payAsk: payAsk, payBusy: payBusy, linking: linkingBank,
                          notify: worth.isEmpty ? nil : askingToNotify, notifyBusy: notifyBusy,
-                         actions: actions)
+                         monthReview: monthReview, actions: actions)
             } else {
                 VStack(spacing: 0) {
                     HomeTopBar(today: nil)
@@ -81,7 +84,14 @@ struct HomeView: View {
         .refreshable { await load() }
         .reloads { await load() }
         .navigationDestination(isPresented: Binding(get: { route != nil }, set: { if !$0 { route = nil } })) {
-            if let route = route { HomeDestination(route: route) }
+            if let route = route {
+                HomeDestination(route: route,
+                                reviewDone: { withAnimation(.easeInOut(duration: 0.25)) { monthReview = nil } },
+                                openCategory: { target in
+                                    if let name = target.name { CashFlowFocus.shared.show(category: name, month: target.month) }
+                                    tab = .cashFlow
+                                })
+            }
         }
         .sheet(item: $reconnecting) { c in
             ReconnectSheet(bank: c.institution ?? "your bank", label: c.institution ?? "Your bank",
@@ -133,7 +143,26 @@ struct HomeView: View {
                 NotifyAskCard.hideForAMonth()
                 withAnimation(.easeInOut(duration: 0.25)) { askingToNotify = nil }
             },
-            linkBank: { linkingBank = true })
+            linkBank: { linkingBank = true },
+            reviewOpen: { if let m = monthReview?.month { route = .monthReview(m) } },
+            reviewClose: { Task { await closeMonthReview() } })
+    }
+
+    /// MR-04a: ✕ folds the card away; the toast says where it is, with Undo.
+    private func closeMonthReview() async {
+        guard let card = monthReview else { return }
+        withAnimation(.easeInOut(duration: 0.25)) { monthReview = nil }
+        struct Reply: Decodable { var card: MonthReviewCard? = nil }
+        do {
+            let _: Reply = try await app.api.post("api/month-review/\(card.month)/dismiss", ["how": "close"])
+            app.say("Your \(card.name) review is in Cash flow.", undo: { [api = app.api, weak app] in
+                let _: Reply = try await api.post("api/month-review/\(card.month)/undismiss")
+                await MainActor.run { app?.changed() }
+            })
+        } catch {
+            withAnimation(.easeInOut(duration: 0.25)) { monthReview = card }
+            if let words = app.handle(error) { app.say(words) }
+        }
     }
 
     // MARK: Loading
@@ -153,6 +182,8 @@ struct HomeView: View {
             async let owedLoad: Bool? = try? screens.load("api/owed", as: OwedOverview.self) { owed = $0 }
             async let worthLoad: Bool? = try? screens.load("api/worth-a-look", as: WorthReply.self) { worth = $0.items }
             async let payLoad: IncomeBills? = try? app.api.get("api/income-bills")
+            // MR-01: never from a kept answer, so a closed card doesn't flash back.
+            async let reviewLoad: MonthReviewCardReply? = try? app.api.get("api/month-review")
             try await screens.load("api/home", as: Home.self, apply: { loaded in
                 home = loaded
                 // The Allowance Home shows is the app's: a kept answer seeds
@@ -164,6 +195,9 @@ struct HomeView: View {
             // P12a: the strongest pay Pearl found and she hasn't answered.
             let found = await payLoad
             withAnimation(.easeInOut(duration: 0.25)) { payAsk = found?.candidates.first }
+            if let reply = await reviewLoad {
+                withAnimation(.easeInOut(duration: 0.25)) { monthReview = reply.card }
+            }
             error = nil
             offline = false
             loadedAt = Date()
@@ -358,6 +392,8 @@ enum HomeRoute: Hashable {
     case owedPerson(String)
     case transaction(String)
     case bills, debts
+    /// MR-02 (THL-311): a month's review.
+    case monthReview(String)
 
     init?(_ t: WorthItem.Target) {
         switch t.screen {
@@ -376,9 +412,13 @@ enum HomeRoute: Hashable {
 private struct HomeDestination: View {
     @EnvironmentObject private var app: AppModel
     let route: HomeRoute
+    var reviewDone: () -> Void = {}
+    var openCategory: (WorthItem.Target) -> Void = { _ in }
 
     var body: some View {
         switch route {
+        case .monthReview(let month):
+            MonthReviewView(month: month, onDone: reviewDone, openCategory: openCategory)
         case .review: ReviewView()
         case .owed: OwedView()
         case .accounts: AccountsView()
@@ -416,6 +456,9 @@ struct HomeActions {
     let notifyNotNow: () -> Void
     /// P7b: Home before a bank's one action.
     let linkBank: () -> Void
+    /// MR-01: See your review, and ✕.
+    let reviewOpen: () -> Void
+    let reviewClose: () -> Void
 }
 
 // MARK: - The feed
@@ -433,6 +476,7 @@ private struct HomeFeed: View {
     let linking: Bool
     let notify: NotificationSettings.Quiet?
     let notifyBusy: Bool
+    var monthReview: MonthReviewCard? = nil
     let actions: HomeActions
 
     private var troubled: [Home.Connection] { Self.troubled(home) }
@@ -440,7 +484,7 @@ private struct HomeFeed: View {
     private var owes: Bool { Self.owes(owed) }
 
     /// AP-HomeCalm: nothing needs her.
-    private var calm: Bool { Self.calm(home: home, setup: setup, owed: owed, worth: worth) }
+    private var calm: Bool { Self.calm(home: home, setup: setup, owed: owed, worth: worth) && monthReview == nil }
 
     static func troubled(_ home: Home) -> [Home.Connection] {
         (home.connections ?? []).filter { ["needs_sign_in", "disconnected"].contains($0.state ?? "") }
@@ -476,6 +520,9 @@ private struct HomeFeed: View {
     @ViewBuilder private var feed: some View {
         VStack(alignment: .leading, spacing: 0) {
             HomeOrb(home: home, openAddsUp: actions.addsUp)
+            // MR-01: under the Allowance, 14 below it; replaces "New month".
+            // Its own body (stack check: the feed's closure is near the limit).
+            HomeReviewSlot(card: monthReview, actions: actions)
             if let pay = payAsk {
                 // P12a: under the ring, one question.
                 PayAskCard(pay: pay, busy: payBusy, onYes: actions.payYes, onNo: actions.payNo)
@@ -573,6 +620,20 @@ private struct HomeOrb: View {
         .frame(maxWidth: .infinity)
         .id(HomeOrb.anchor)
         .padding(.top, 14)
+    }
+}
+
+/// MR-01 (THL-311): last month's review card, when there is one.
+private struct HomeReviewSlot: View {
+    let card: MonthReviewCard?
+    let actions: HomeActions
+
+    var body: some View {
+        if let card = card {
+            MonthReviewCardView(card: card, open: actions.reviewOpen, close: actions.reviewClose)
+                .padding(.top, 14)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+        }
     }
 }
 

@@ -27,6 +27,9 @@ FROZEN = {
     # Phase 4 (THL-309, 2026-11-28): Smart sorting picks among Python's
     # answers with the strict `pick` tool and words one reason (smart_sort.py).
     "sort_reason@1": "5d4105869109b5eec263cd2215270d4747a65fb3ace8517a20c2d91e8df3bdd6",
+    # Phase 5 (THL-311, 2026-11-30): the monthly review's one line, from
+    # Python's facts as words (finance/month_review.py).
+    "review@1": "2eb51e6fba0bf1340dcc201915eed6972efb0deea2d1db4dac1ccdee89678168",
 }
 
 

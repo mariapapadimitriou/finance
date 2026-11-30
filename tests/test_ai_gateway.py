@@ -357,7 +357,7 @@ def test_prompts_load_by_id_and_version():
     for ref in ("ask@1", "ask@2", "ask@3"):
         text = prompts.load(ref)
         assert "Allowance" in text and "Never say \"safe to spend\"" in text
-    assert prompts.published() == ["ask@1", "ask@2", "ask@3", "sort_reason@1"]
+    assert prompts.published() == ["ask@1", "ask@2", "ask@3", "review@1", "sort_reason@1"]
     # Phase 2 (THL-308): they/them, and the model calls a tool before it writes.
     v2 = prompts.load("ask@3")
     assert " her " not in v2 and " she " not in v2

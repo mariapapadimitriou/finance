@@ -354,12 +354,12 @@ class TestNewMonth:
         c.st.set_setting("home_income", 6800)
         c.st.add_transactions([tx("2026-10-01", "Shop", 10.0, "Shopping")])
 
-    def test_first_days_with_an_allowance(self, client):
+    def test_the_review_card_replaced_it(self, client):
+        # THL-311: the monthly review's card replaces "New month ·
+        # Allowance is $X" (finance/month_review.py).
         self.setup(client)
         client.clock["today"] = date(2026, 12, 2)
-        [it] = items(client)
-        assert it["id"] == "new_month:2026-12" and it["title"].startswith("New month · Allowance is $")
-        assert it["target"]["screen"] == "allowance", "Home's Allowance, not Your plan (parked)"
+        assert [i for i in items(client) if i["kind"] == "new_month"] == []
 
     def test_not_after_the_third(self, client):
         self.setup(client)
