@@ -103,6 +103,18 @@ struct TransactionsView: View {
     /// TR-02c: the trip just made; its page opens once TR-08 has gone.
     @State private var madeTrip: String?
     @State private var openTrip: String?
+    /// MR-04d (THL-311): each closed month's review, and the one open.
+    @State private var reviews: [String: MonthReviewMonths.Month] = [:]
+    @State private var openReview: String?
+
+    /// The reviews show on the plain list: not in a trip, a search, a card
+    /// filter or any filter but the month and the order.
+    private var showsReviews: Bool {
+        var plain = filters
+        plain.sort = .newest
+        plain.month = nil
+        return !inTrip && !inSearch && cardFilter == nil && !selecting && plain == TxFilters()
+    }
 
     init(tripPick: TripPick? = nil) {
         self.tripPick = tripPick
@@ -263,6 +275,15 @@ struct TransactionsView: View {
         // G1-NeedsALook: the card's "need a look" row; its Quick sort card sorts them.
         .navigationDestination(isPresented: $showingLook) { ReviewView() }
         .navigationDestination(isPresented: $showingAddsUp) { AddsUpView() }
+        .navigationDestination(isPresented: Binding(get: { openReview != nil }, set: { if !$0 { openReview = nil } })) {
+            if let month = openReview {
+                MonthReviewView(month: month, openCategory: { target in
+                    // Back to the list, filtered to that category and month.
+                    openReview = nil
+                    if let name = target.name { CashFlowFocus.shared.show(category: name, month: target.month) }
+                })
+            }
+        }
         .navigationDestination(for: Transaction.self) { t in
             TransactionDetailView(transaction: t, categories: categories, siblings: rows)
         }
@@ -436,6 +457,12 @@ struct TransactionsView: View {
         switch block {
         case .divider(let month, let shown):
             CFMonthDivider(month: month, shown: shown)
+            // MR-04d (THL-311): "October in review" at the top of its month.
+            if let review = reviews[month], showsReviews {
+                MonthReviewRow(month: review) { openReview = month }
+                    .padding(.top, shown ? 10 : 12)
+                    .cfMonthEdge(month)
+            }
         case .day(let month, let title, let select):
             // T-01r, A+ (kit `.label`): 24 above and 8 below; TEST-14:
             // Select is 44 pt to tap, drawn at 18.
@@ -1547,6 +1574,12 @@ struct TransactionsView: View {
         if let review = await reviewReply { took(review) }
         // TEST-50: Choose a month opens with each month's result already here.
         Task { await MonthSheet.prefetch(app.api) }
+        if !inTrip {
+            Task {
+                guard let got: MonthReviewMonths = try? await app.api.get("api/month-review/months") else { return }
+                reviews = Dictionary(got.months.map { ($0.month, $0) }, uniquingKeysWith: { a, _ in a })
+            }
+        }
     }
 
     /// "6 need a look" on the card: the month's open questions (no streak).

@@ -452,6 +452,18 @@ def seed_calm(db_path: str) -> None:
     store.set_setting("monthly_income", 4800.0)
 
 
+# THL-311 (engBOT's MonthReviewUITests): the monthly review. The server
+# runs as if it were the 3rd of next month (the card shows from the 1st to
+# the 7th), so the demo's whole month is the review's; the demo's gym she
+# never answered ("Still using Equinox?") is its one Worth a look question.
+# No model is called.
+MONTH_REVIEW = "testMonthReview"
+
+
+def review_day() -> str:
+    return (date.today().replace(day=28) + timedelta(days=4)).replace(day=3).isoformat()
+
+
 def simulator(runtime: str, text: str, appearance: str = "light") -> str:
     # One simulator at a time (product owner): PEARL_SIM_UDID reuses one
     # that is already booted instead of booting "Pearl journeys" as well.
@@ -530,6 +542,8 @@ def main() -> int:
                 elif journey == JOINT:
                     seed_joint(db_path)
                     subprocess.run(["xcrun", "simctl", "uninstall", udid, "com.mariapapadimitriou.pearl"], capture_output=True)
+                elif journey == MONTH_REVIEW:
+                    subprocess.run(["xcrun", "simctl", "uninstall", udid, "com.mariapapadimitriou.pearl"], capture_output=True)
                 if journey in OVER:
                     seed_over(db_path, journey)
                     # Each has its own rows, so nothing the app kept is right.
@@ -539,8 +553,15 @@ def main() -> int:
                 if journey == ASK and os.environ.get("PEARL_ASK_SIMPLE") == "1":
                     env.update({"ANTHROPIC_API_KEY": "sk-journey-never-sent", "PEARL_AI_MONTHLY_CAP_USD": "0"})
                 log_path = os.path.join(args.out, f"server-{journey or 'all'}.log")
+                command = [sys.executable, "app.py"]
+                if journey == MONTH_REVIEW:
+                    # The server's own today only (finance/api.py `_today_iso`).
+                    command = [sys.executable, "-c",
+                               "import runpy, sys; import finance.api as a; "
+                               f"a._today_iso = lambda: {review_day()!r}; sys.argv = ['app.py']; "
+                               "runpy.run_path('app.py', run_name='__main__')"]
                 with open(log_path, "w") as log:
-                    server = subprocess.Popen([sys.executable, "app.py"], cwd=ROOT, env=env, stdout=log, stderr=log)
+                    server = subprocess.Popen(command, cwd=ROOT, env=env, stdout=log, stderr=log)
                 try:
                     wait_for_server(server)
                     only = f"{args.suite}/{journey}" if journey else args.suite

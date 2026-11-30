@@ -51,6 +51,12 @@ ROUTES = {
     # escalation: a failure is Rules behaviour for that sync.
     "sort_reason": {"prompt": "sort_reason@1", "max_tokens": 200, "effort": "low", "escalate": False,
                     "mask": {"raw": ("shop",)}},
+    # The monthly review (Phase 5, THL-311, finance/month_review.py): one
+    # line from Python's facts, sent as words with no figures at all, once
+    # per account per month and kept. No escalation: a failure is the page
+    # without the line.
+    "review": {"prompt": "review@1", "max_tokens": 120, "effort": "low", "escalate": False,
+               "mask": {"raw": ()}},
 }
 
 # One question may use the read-only tools this many times in a row before
