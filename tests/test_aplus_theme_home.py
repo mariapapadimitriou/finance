@@ -80,7 +80,8 @@ class TestHome:
         assert "sorted: home.sorted ?? home.pearlSorted ?? 0" in self.home, "REDESIGN-18"
         assert "people owe you" in self.home and "OwedCard(" in self.home
         assert "BankAlertCard(" in self.home, "a bank to reconnect keeps its own card"
-        assert ".profileCircleSlot(labelled: true)" in self.home, "P12a: Home's Profile has its word"
+        # Owner 2026-11-29 (supersedes P12a): Home has the same plain circle as every tab.
+        assert ".profileCircleSlot()" in self.home and "labelled" not in self.home, "Home's Profile is the plain circle"
 
     def test_paycheque_is_a_worth_a_look_item(self):
         # T-74 (AP-Paycheque): Got it on the item; no separate card; nothing opens Your plan.

@@ -43,10 +43,13 @@ class TestOneSharedPlacement(unittest.TestCase):
                         drawn.append(name)
         self.assertEqual(drawn, ["ProfileCircle.swift"])
         circle = code(read("Views", "Components", "ProfileCircle.swift"))
-        # P12a: the slot places it, labelled on Home.
-        self.assertEqual(circle.count("ProfileCircle(labelled: labelled)"), 1)
+        # Owner 2026-11-29 (supersedes P12a): one plain circle on every tab,
+        # Home too; no labelled "Profile" capsule and no parameter for one.
+        self.assertEqual(circle.count("ProfileCircle()"), 1)
+        self.assertNotIn("labelled", circle)
+        self.assertNotIn('Text("Profile")', circle)
         slot = circle[circle.index("func profileCircleSlot"):circle.index("enum ProfileName")]
-        self.assertIn("ProfileCircle(labelled: labelled)", slot)
+        self.assertIn("ProfileCircle()", slot)
         self.assertIn("overlay(alignment: .topTrailing)", slot)
         self.assertIn("top: CGFloat = ProfileSlot.top", slot)
         self.assertIn(".padding(.top, top)", slot)
@@ -98,8 +101,8 @@ class TestHeadersLevelWithIt(unittest.TestCase):
         self.assertIn(".padding(.top, ProfileSlot.top)", bar)
         # H-00r v2: the greeting under the date may wrap the row past 44.
         self.assertIn(".frame(minHeight: ProfileSlot.size)", bar)
-        # P12a (TP-P12-Home): room for the labelled Profile button.
-        self.assertIn("Color.clear.frame(width: ProfileSlot.labelledWidth, height: ProfileSlot.size)", bar)
+        # Room for the plain 44 pt circle (owner 2026-11-29, supersedes P12a).
+        self.assertIn("Color.clear.frame(width: ProfileSlot.size, height: ProfileSlot.size)", bar)
         # The offline banner sits under the date, clear of the circle.
         feed = home[home.index("private struct HomeFeed"):home.index("struct HomeTopBar")]
         self.assertLess(feed.index("HomeTopBar(today: home.today)"), feed.index("OfflineBanner(since:"))

@@ -75,9 +75,9 @@ struct HomeView: View {
         .onChange(of: toOrb) { _ in withAnimation { proxy.scrollTo(HomeOrb.anchor, anchor: .top) } }
         }
         .nacreScreen(calm ? .nacre : .wash)
-        // Pinned, not in the feed: it stays put as Home scrolls. P12a: on
-        // Home it carries its word, "Profile".
-        .profileCircleSlot(labelled: true)
+        // Pinned, not in the feed: it stays put as Home scrolls. The plain
+        // circle, as on every tab (owner, 2026-11-29; supersedes P12a).
+        .profileCircleSlot()
         .navigationBarHidden(true)
         .refreshable { await load() }
         .reloads { await load() }
@@ -552,8 +552,8 @@ struct HomeTopBar: View {
                     .accessibilityAddTraits(.isHeader)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            // P12a: room for the labelled Profile button.
-            Color.clear.frame(width: ProfileSlot.labelledWidth, height: ProfileSlot.size)
+            // Room for the profile circle pinned over it.
+            Color.clear.frame(width: ProfileSlot.size, height: ProfileSlot.size)
         }
         .frame(minHeight: ProfileSlot.size)
         .padding(.top, ProfileSlot.top)

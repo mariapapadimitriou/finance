@@ -6,7 +6,9 @@ import UIKit
 // bar for this circle at the top right of every main tab: Home, Cash flow,
 // Save, Wins and Pearl. It pushes Profile in the current tab's navigation
 // stack. Every tab places it with `profileCircleSlot`, never by hand, so it
-// sits in the same spot on all five and doesn't move between them.
+// sits in the same spot on all five and doesn't move between them. Home
+// has the same plain circle as the rest, no "Profile" word (owner,
+// 2026-11-29; supersedes P12a's labelled button).
 
 /// Her profile photo, kept on this iPhone only: a JPEG in Application
 /// Support, excluded from iCloud backup, never sent to Pearl's server. One
@@ -91,36 +93,15 @@ struct ProfileCircle: View {
     @ObservedObject private var photos = ProfilePhotoStore.shared
     @Environment(\.goHome) private var goHome
     @State private var open = false
-    /// P12a (TP-P12-Home, THL-104): on Home the circle carries its word,
-    /// "Profile" (taps.css `.mecap`): a 44 pt capsule on the card, the 34 pt
-    /// avatar 4 in, then the word in 15/500, 12 from the edge.
-    var labelled = false
 
     var body: some View {
         Button { open = true } label: {
-            if labelled {
-                HStack(spacing: 6) {
-                    ProfileAvatar(initials: ProfileName.initials(app.user), photo: photos.image, size: 34,
-                                  font: .custom("Figtree-SemiBold", size: 12, relativeTo: .footnote))
-                        .overlay(alignment: .topTrailing) {
-                            if app.profileNeedsYou { NacreDot().offset(x: 1, y: -1) }
-                        }
-                    Text("Profile").font(.custom("Figtree-Medium", size: 15, relativeTo: .subheadline))
-                        .foregroundColor(Pearl.ink)
+            ProfileAvatar(initials: ProfileName.initials(app.user), photo: photos.image)
+                .overlay(alignment: .topTrailing) {
+                    if app.profileNeedsYou { NacreDot().offset(x: 1, y: -1) }
                 }
-                .padding(.leading, 4).padding(.trailing, 12)
-                .frame(height: 44)
-                .background(Capsule().fill(APlus.card).shadow(color: Color(hex: 0x2E2547).opacity(0.06), radius: 1, y: 1))
-                .overlay(Capsule().strokeBorder(APlus.cardLine, lineWidth: 1))
-                .contentShape(Capsule())
-            } else {
-                ProfileAvatar(initials: ProfileName.initials(app.user), photo: photos.image)
-                    .overlay(alignment: .topTrailing) {
-                        if app.profileNeedsYou { NacreDot().offset(x: 1, y: -1) }
-                    }
-                    .frame(width: 44, height: 44)
-                    .contentShape(Circle())
-            }
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(app.profileNeedsYou ? "Profile, needs you" : "Profile")
@@ -148,9 +129,6 @@ enum ProfileSlot {
     static let cashFlowTop: CGFloat = 16
     static let trailing: CGFloat = Pearl.gutter - 4
     static let size: CGFloat = 44
-    /// P12a: what Home's labelled Profile button takes (4 + 34 + 6 + the
-    /// word + 12), kept free beside the greeting.
-    static let labelledWidth: CGFloat = 110
     /// From the screen's trailing edge to the circle's leading edge: what a
     /// bar drawn under the circle leaves free on its right.
     static let clearance: CGFloat = trailing + size
@@ -162,11 +140,10 @@ extension View {
     /// scroll or fold with the page, and a pushed page or a sheet covers it.
     /// `shown: false` takes it away (Cash flow's Select); `enabled: false`
     /// keeps it but not tappable (a trip's pick).
-    func profileCircleSlot(shown: Bool = true, enabled: Bool = true, top: CGFloat = ProfileSlot.top,
-                           labelled: Bool = false) -> some View {
+    func profileCircleSlot(shown: Bool = true, enabled: Bool = true, top: CGFloat = ProfileSlot.top) -> some View {
         overlay(alignment: .topTrailing) {
             if shown {
-                ProfileCircle(labelled: labelled)
+                ProfileCircle()
                     .disabled(!enabled)
                     .padding(.top, top)
                     .padding(.trailing, ProfileSlot.trailing)
