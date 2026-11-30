@@ -32,7 +32,11 @@ FLOORS = {
     # fixtures/trips_travel_purchase_at_home.json and
     # trips_flight_two_months_ahead.json, whose flight it left out). @3
     # (2026-11-29): geography only, bookings join afterwards.
-    "trips@3": 1.00,                  # 3 / 3 (fixtures/past_trips.json + trips_*.json)
+    # @4 (2026-11-29): her bank never gives a city, so @3 found none of
+    # her trips. @3 on today's set: 3 / 3, missing the three trips_descriptor_*
+    # and trips_currency_abroad ones; @4: 6 / 6, nothing asked in
+    # trips_descriptor_home_only or trips_online_head_office_descriptors.
+    "trips@4": 1.00,                  # 6 / 6 (fixtures/past_trips.json + trips_*.json)
     # A pattern at a shop that sells everything (fixtures/her_answers.json):
     # her Yes is what keeps it from sorting (AI detects, she confirms).
     "pattern_sort.category@1": 0.50,  # 1 / 2
