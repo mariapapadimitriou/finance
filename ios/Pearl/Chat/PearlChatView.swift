@@ -315,7 +315,8 @@ struct PearlChatView: View {
 /// PR-01 to PR-03 (product owner, 2026-11-29): no title. + for a new chat
 /// at the top left, where the title was, mirroring the profile circle at
 /// the top right (12 in, on the circle's line): Cash flow's own add button
-/// (`CFGlassButton`). It asks first, on a Pearl sheet. Before Ask Pearl is
+/// (`CFGlassButton`), drawn 36 like the circle's disc, 44 to tap (owner
+/// 2026-11-29). It asks first, on a Pearl sheet. Before Ask Pearl is
 /// on there's no +, and the row keeps its 44 so nothing moves up under the
 /// status bar. VoiceOver still hears a heading, "Ask Pearl".
 private struct ChatTop: View {
@@ -331,8 +332,8 @@ private struct ChatTop: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("chat-heading")
             if let newChat = newChat {
-                CFGlassButton(label: "New chat", action: newChat) {
-                    Image(systemName: "plus").font(.system(size: 17, weight: .semibold))
+                CFGlassButton(label: "New chat", size: CFGlassSize.besideCircle, action: newChat) {
+                    Image(systemName: "plus").font(.system(size: CFGlassSize.besideCircleGlyph, weight: .semibold))
                 }
                 .accessibilityHint("Asks first. What you told Pearl here is forgotten.")
                 .accessibilityIdentifier("chat-new")
