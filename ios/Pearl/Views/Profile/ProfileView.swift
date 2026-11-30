@@ -206,6 +206,15 @@ struct ProfileView: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("profile-ai-usage")
                 }
+                if summary?.tripCheck == true {
+                    // Trip check (2026-11-29): why no trip; the owner only, under AI usage.
+                    APSeparator()
+                    NavigationLink { TripCheckView() } label: {
+                        ProfileRow(symbol: "airplane", title: "Trip check")
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("profile-trip-check")
+                }
             }
         }
     }

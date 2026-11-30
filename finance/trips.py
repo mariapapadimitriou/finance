@@ -56,7 +56,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from .categorize import NON_SPEND, merchant_key
 from .models import Transaction
-from .trip_places import Place, city_key, place_of
+from .trip_places import ABROAD_SOURCES, Place, city_key, place_of
 
 TRIPS_KEY = "trips"                 # {id: trip}
 SKIPPED_KEY = "trip_skipped"        # [[start, end]] she skipped: never asked again
@@ -332,11 +332,11 @@ def places(txns: list[Transaction]) -> dict[str, Place | None]:
     QC" (no store number) is read as Montreal once another row says so."""
     cur = _home_currency(txns)
     first = {t.fingerprint: place_of(t, cur) for t in txns}
-    known = {p.key for p in first.values() if p and p.source != "currency"}
+    known = {p.key for p in first.values() if p and p.source not in ABROAD_SOURCES}
     out = {}
     for t in txns:
         p = first[t.fingerprint]
-        out[t.fingerprint] = p if p and p.source != "currency" else (place_of(t, cur, known.__contains__) or p)
+        out[t.fingerprint] = p if p and p.source not in ABROAD_SOURCES else (place_of(t, cur, known.__contains__) or p)
     return out
 
 
@@ -504,7 +504,7 @@ def candidates(st, txns: list[Transaction], today: str, why: list | None = None)
 
     def key(t: Transaction, home: bool = False) -> str:
         p = where.get(t.fingerprint)
-        return "" if p is None or (home and p.source == "currency") else p.key
+        return "" if p is None or (home and p.source in ABROAD_SOURCES) else p.key
 
     shown: dict[str, Counter] = {}
     for t in spend:
@@ -531,7 +531,7 @@ def candidates(st, txns: list[Transaction], today: str, why: list | None = None)
         p = where[t.fingerprint]
         if p is None or _online(t):
             return False
-        if p.source == "currency" or p.key != home(_day(t)):
+        if p.source in ABROAD_SOURCES or p.key != home(_day(t)):
             return True
         return bool(home_country and p.country and p.country != home_country)
 
@@ -609,8 +609,8 @@ def candidates(st, txns: list[Transaction], today: str, why: list | None = None)
 
 def explain(st, start: str, end_: str, today: str, txns: list[Transaction] | None = None) -> dict:
     """Why Pearl found (or didn't find) a trip between these dates. Read
-    only, server side only: for a test or `python3 -m finance.trips`, never
-    an endpoint or a screen.
+    only: for a test, `python3 -m finance.trips`, and the owner's Trip check
+    (`check`, GET /api/trips/check, owner only).
 
     `reasons` are, in order: no_location (rows Pearl can't place), online,
     too_few (an away run short of RUN_MIN rows, AWAY_SHOPS places or two
@@ -643,6 +643,72 @@ def explain(st, start: str, end_: str, today: str, txns: list[Transaction] | Non
             "found": [{"id": c["id"], "place": c["place"], "asked": c["id"] in shown} for c in found],
             "reasons": reasons, "counts": {r: by[r] for r in reasons},
             "notes": notes}
+
+
+CHECK_CAP = 60                      # rows on the owner's Trip check
+
+# Each reason in plain words, for the owner's Trip check (2026-11-29).
+REASON_TEXT = {
+    "no_location": "Pearl couldn't tell where {n} of these were spent.",
+    "online": "{n} were bought online, so they don't count.",
+    "too_few": f"Too few purchases away: a trip needs {RUN_MIN} at {AWAY_SHOPS} places over 2 days.",
+    "looks_like_home": "Everything Pearl placed looks like home.",
+    "stint": f"Away for more than {RUN_SPAN} days, so Pearl reads it as living there.",
+    "not_over": "Still away: Pearl asks once the trip is over.",
+    "already_trip": "These dates are already a trip.",
+    "already_skipped": "You skipped a trip on these dates.",
+    "queued": f"Found, but waiting its turn: Pearl asks about {PAST_A_DAY} past trips a day.",
+    "history_loading": "Your bank's history is still coming in.",
+}
+
+
+def reason_lines(got: dict) -> list[str]:
+    """`explain`'s reasons as sentences, a found trip first."""
+    lines = [f"Pearl found a trip{' to ' + f['place'] if f['place'] else ''}"
+             f"{'' if f['asked'] else ', not asked yet'}." for f in got["found"]]
+    lines += [REASON_TEXT[r].format(n=got["counts"].get(r, 0)) for r in got["reasons"] if r in REASON_TEXT]
+    return lines or (["No spending in these dates."] if not got["rows"] else ["Nothing stopped a trip here."])
+
+
+def check(st, start: str, end_: str, today: str, cap: int = CHECK_CAP) -> dict:
+    """The owner's "Why no trip?" (2026-11-29): `explain`'s reasons, her
+    home as Pearl sees it, and each row in the range with where Pearl placed
+    it and from what (plaid, descriptor, currency, foreign_amount, none).
+    Read only, no AI."""
+    txns = st.all_transactions()
+    got = explain(st, start, end_, today, txns)
+    spend = sorted((t for t in txns if _spending(t) or FEE.search(t.description or "")),
+                   key=lambda t: (t.date, t.fingerprint))
+    cur = _home_currency(spend)
+    where = places(spend)
+
+    def key(t: Transaction, home: bool = False) -> str:
+        p = where.get(t.fingerprint)
+        return "" if p is None or (home and p.source in ABROAD_SOURCES) else p.key
+
+    names: dict[str, Counter] = {}
+    for p in where.values():
+        if p:
+            names.setdefault(p.key, Counter())[p.city] += 1
+    home = _homes(spend, key)(start) if spend else ""
+    rows = sorted((t for t in txns if start <= _day(t) <= end_ and t.amount > 0),
+                  key=lambda t: (t.date, t.fingerprint))
+    out = []
+    for t in rows[:cap]:
+        raw = t.raw or {}
+        p = where[t.fingerprint] if t.fingerprint in where else place_of(t, cur)
+        out.append({"id": t.fingerprint, "date": _day(t), "amount": round(t.amount, 2),
+                    "merchant": t.merchant or t.description or "",
+                    "original_description": raw.get("original_description") or "",
+                    "name": raw.get("plaid_name") or "", "currency": (t.currency or "").upper(),
+                    "city": raw.get("city") or "", "region": raw.get("region") or "",
+                    "country": raw.get("country") or "", "channel": raw.get("channel") or "",
+                    "in_person": not _online(t),
+                    "place": p.city if p else "", "source": p.source if p else "none"})
+    return {"start": start, "end": end_, "reasons": got["reasons"], "counts": got["counts"],
+            "lines": reason_lines(got), "found": got["found"],
+            "home": {"city": names[home].most_common(1)[0][0] if home in names else "", "currency": cur},
+            "total": len(rows), "rows": out}
 
 
 def _past_cutoff(today: str) -> str:
