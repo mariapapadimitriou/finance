@@ -1147,6 +1147,12 @@ final class PersonJourneysUITests: XCTestCase {
             XCTAssertTrue(app.buttons["ask-example-0"].waitForExistence(timeout: 15), "No Try asking")
             XCTAssertTrue(app.buttons["chat-starter-tell"].exists, "No Tell Pearl what you did")
             XCTAssertFalse(app.buttons["chat-yes"].exists, "A card Pearl found on the empty state")
+            // Owner 2026-11-29: no "Pearl" title; + top left; VoiceOver's "Ask Pearl" heading.
+            XCTAssertFalse(app.staticTexts["Pearl"].exists, "The Pearl large title is back")
+            XCTAssertTrue(app.descendants(matching: .any)["chat-heading"].exists, "No Ask Pearl heading")
+            let plus = app.buttons["chat-new"].firstMatch
+            XCTAssertTrue(plus.exists && plus.label == "New chat", "No + labelled New chat")
+            XCTAssertLessThan(plus.frame.midX, app.frame.midX, "The + isn't top left")
             step("PR-01 \(scheme) empty")
             tap(app.buttons["ask-example-0"], "How's this month going?")
             step("PR-02 \(scheme) answer", settle: 3)

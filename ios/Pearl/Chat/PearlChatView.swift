@@ -15,7 +15,7 @@ import SwiftUI
 /// the app's own colours: the tab-root wash (as Home and Cash flow), her
 /// words in neutral grey, muted dots, the standard icon discs.
 ///
-/// PR-01  the large title with + beside the profile circle; Try asking, Tell Pearl what you did
+/// PR-01  no title: + top left, the profile circle top right; Try asking, Tell Pearl what you did
 /// PR-02  her grey bubble, Pearl's words, the FactCard (its figure counts up), the Suggestion
 /// PR-03  Tell Pearl: her bubble, the Quick sort card (it rises in), Skip · Yes; no message field
 ///
@@ -312,18 +312,24 @@ struct PearlChatView: View {
 
 // MARK: - The top
 
-/// PR-01 to PR-03: the large "Pearl" (Fraunces 34) on every screen, and +
-/// for a new chat at the top right beside the profile circle: Cash flow's
-/// own add button (`CFGlassButton`), 2 from the circle. It asks first, on a
-/// Pearl sheet. Before Ask Pearl is on there's no +.
+/// PR-01 to PR-03 (product owner, 2026-11-29): no title. + for a new chat
+/// at the top left, where the title was, mirroring the profile circle at
+/// the top right (12 in, on the circle's line): Cash flow's own add button
+/// (`CFGlassButton`). It asks first, on a Pearl sheet. Before Ask Pearl is
+/// on there's no +, and the row keeps its 44 so nothing moves up under the
+/// status bar. VoiceOver still hears a heading, "Ask Pearl".
 private struct ChatTop: View {
     let newChat: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 0) {
-            Text("Pearl").font(Nacre.largeTitle).foregroundColor(Pearl.ink)
+            // The heading, for VoiceOver only (nothing drawn; 1 pt wide, so
+            // the + sits 12 in like the circle).
+            Color.clear.frame(width: 1, height: ProfileSlot.size)
+                .accessibilityElement()
+                .accessibilityLabel("Ask Pearl")
                 .accessibilityAddTraits(.isHeader)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("chat-heading")
             if let newChat = newChat {
                 CFGlassButton(label: "New chat", action: newChat) {
                     Image(systemName: "plus").font(.system(size: 17, weight: .semibold))
@@ -331,9 +337,10 @@ private struct ChatTop: View {
                 .accessibilityHint("Asks first. What you told Pearl here is forgotten.")
                 .accessibilityIdentifier("chat-new")
             }
+            Spacer(minLength: 0)
         }
         .frame(minHeight: ProfileSlot.size)
-        .padding(.leading, 20).padding(.trailing, ProfileSlot.clearance + 2)
+        .padding(.leading, ProfileSlot.trailing - 1).padding(.trailing, ProfileSlot.clearance + 2)
         .padding(.top, ProfileSlot.top)
     }
 }

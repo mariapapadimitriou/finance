@@ -139,13 +139,24 @@ class TestHeadersLevelWithIt(unittest.TestCase):
     def test_pearl_tab(self):
         chat = code(read("Chat", "PearlChatView.swift"))
         top = chat[chat.index("private struct ChatTop"):chat.index("private struct ChatReply")]
-        # PR-Chat: the large title on every screen, on the circle's line.
+        # Owner 2026-11-29: no "Pearl" large title. The row stays on the
+        # circle's line (6 down, 44 high), so nothing jumps under the status bar.
+        self.assertNotIn("Nacre.largeTitle", top)
+        self.assertNotIn('Text("Pearl")', top)
         self.assertEqual(top.count(".padding(.top, ProfileSlot.top)"), 1)
-        # + for a new chat at the top right, Cash flow's add button, clear of the circle.
+        self.assertIn(".frame(minHeight: ProfileSlot.size)", top)
+        # + for a new chat at the top left, mirroring the circle (12 in, less
+        # the 1 pt heading), Cash flow's add button; the right kept clear.
         self.assertIn('CFGlassButton(label: "New chat", action: newChat)', top)
         self.assertIn('Image(systemName: "plus")', top)
+        self.assertLess(top.index('CFGlassButton(label: "New chat"'), top.index("Spacer(minLength: 0)"))
+        self.assertIn(".padding(.leading, ProfileSlot.trailing - 1)", top)
         self.assertIn(".padding(.trailing, ProfileSlot.clearance + 2)", top)
         self.assertIn('.accessibilityIdentifier("chat-new")', top)
+        # VoiceOver: a heading "Ask Pearl", drawn as nothing, read before the +.
+        self.assertLess(top.index('.accessibilityLabel("Ask Pearl")'), top.index('CFGlassButton(label: "New chat"'))
+        self.assertIn(".accessibilityAddTraits(.isHeader)", top)
+        self.assertIn('.accessibilityIdentifier("chat-heading")', top)
         self.assertNotIn("Pearl.link", top)
         # Before you ask and Ask Pearl is off: no + (nothing to start again).
         self.assertIn("ChatTop(newChat: gate == .on ? { askingNewChat = true } : nil)", chat)
