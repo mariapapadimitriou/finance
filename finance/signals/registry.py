@@ -50,11 +50,7 @@ DETECTORS: dict[str, Detector] = {d.name: d for d in (
              adapters.income_bills_rent),
     Detector("income_kind_rules", "1", ("income",), "finance/income_kind_rules.py",
              adapters.income_kind_rules),
-    # @2 (2026-11-28): a ride is no flight, away is one city in person, most
-    # days at home or a move is no trip, and a booking weeks ahead needs more.
-    # @4 (2026-11-29): where a row was spent also comes from the card
-    # descriptor ("… MONTREAL QC") and a foreign billing currency.
-    Detector("trips", "4", ("trip",), "finance/trips.py", adapters.trips),
+    # No "trips" detector since 2026-11-29: only she makes trips.
     Detector("transfers.pairs", "2", ("transfer_pair", "card_payment"), "finance/transfers.py",
              adapters.transfers),
     Detector("pairs", "1", ("payback",), "finance/pairs.py", adapters.pairs, reads_review=True),

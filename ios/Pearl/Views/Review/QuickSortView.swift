@@ -14,16 +14,13 @@ struct QuickSortPrompt: Decodable {
     var asks: [Ask] { review?.shownAsks.filter { !$0.skipped } ?? [] }
     /// AI-18: the patterns Pearl asks about once, first in the deck.
     var patterns: [PatternAsk] { review?.patternAsks ?? [] }
-    /// TR-01: likely trips Pearl asks about, after the patterns.
-    var trips: [TripAsk] { review?.tripAsks ?? [] }
-    /// TR-30 (THL-309): one card per pair, after the trips.
+    /// TR-30 (THL-309): one card per pair, after the patterns.
     var pairs: [PairAsk] { review?.pairAsks ?? [] }
 
     /// THL-254, on open: only what's new since her last visit. The rest
     /// stays in Needs a look (and Home's Sort now deals everything).
     var newAsks: [Ask] { asks.filter { isNew($0.item.key) } }
     var newPatterns: [PatternAsk] { patterns.filter { isNew($0.key) } }
-    var newTrips: [TripAsk] { trips.filter { isNew($0.key) } }
     var newPairs: [PairAsk] { pairs.filter { isNew($0.key) } }
 
     private func isNew(_ key: String) -> Bool { new.map { $0.contains(key) } ?? true }
@@ -89,11 +86,8 @@ struct QuickSortView: View {
     var names: [String] = []
     /// AI-18: one card for each pattern Pearl asks about, before the rest.
     var patterns: [PatternAsk] = []
-    /// TR-01: one card for each likely trip, after the patterns. TR-20
-    /// (THL-309): past trips (`past`, last in the server's list) come after
-    /// every other question.
-    var trips: [TripAsk] = []
-    /// TR-30 (THL-309): one card per pair, after the recent trips.
+    /// TR-30 (THL-309): one card per pair, after the patterns. (TR-01's
+    /// trip cards are gone: only she makes trips, 2026-11-29.)
     var pairs: [PairAsk] = []
     let onClose: () -> Void
 
@@ -102,12 +96,8 @@ struct QuickSortView: View {
     @State private var index = 0
     /// How many of `patterns` have been answered; they come first.
     @State private var patternAt = 0
-    /// How many of `trips` have been answered; they come next.
-    @State private var tripAt = 0
-    /// How many of `pairs` have been answered; after the recent trips.
+    /// How many of `pairs` have been answered; after the patterns.
     @State private var pairAt = 0
-    /// TR-14: the trip card was tapped; its rows, before she answers.
-    @State private var seeingTrip: TripAsk?
     /// The last answer in this sitting, for Undo at the card's top right
     /// (product owner, 2026-11-20): no toasts in Quick sort, where one sat
     /// over Skip and Yes on every card when sorting quickly. Cleared by the
@@ -122,8 +112,6 @@ struct QuickSortView: View {
         case sorted(Sorted)
         /// A Skip: the deck as it was; the batch forgets it.
         case skipped(Sorted)
-        /// G7-TripAsk: the trip just made.
-        case trip(MadeTrip)
         /// AI-18y: the pattern just said Yes to.
         case pattern(PatternAsk)
         /// TR-30: a pair just answered, and the link's Undo for a Yes.
@@ -133,12 +121,6 @@ struct QuickSortView: View {
         case older(undo: JSONValue?, count: Int, answer: Sorted)
     }
 
-    struct MadeTrip: Identifiable, Equatable {
-        let id = UUID()
-        /// The trip's own id, for DELETE /api/trips/<id>?undo=1.
-        let trip: String
-        let name: String
-    }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var drag: CGSize = .zero
     /// The card flying off, and which way.
@@ -179,14 +161,12 @@ struct QuickSortView: View {
     private let threshold: CGFloat = 110
 
     init(asks: [Ask], categories: [CategoryList.Category], names: [String] = [],
-         patterns: [PatternAsk] = [], trips: [TripAsk] = [], pairs: [PairAsk] = [],
+         patterns: [PatternAsk] = [], pairs: [PairAsk] = [],
          onClose: @escaping () -> Void) {
         self.asks = asks
         self.categories = categories
         self.names = names
         self.patterns = patterns
-        // TR-20: recent trips first, past ones (newest first) after them.
-        self.trips = trips.filter { $0.past == nil } + trips.filter { $0.past != nil }
         self.pairs = pairs
         self.onClose = onClose
         _deck = State(initialValue: asks)
@@ -221,11 +201,6 @@ struct QuickSortView: View {
         }
         .nacreScreen()
         .task { await begin() }
-        .sheet(item: $seeingTrip) { t in
-            // TR-14 (G7-TripMore): "In the trip · 23" as a sheet over the
-            // card, its first rows and "and 19 more"; each row opens its page.
-            TripRowsSheet(count: t.count, ids: t.ids) { seeingTrip = nil }
-        }
         .fullScreenCover(item: Binding(get: { asking.flatMap { $0.opensPage(accounts) ? $0 : nil } },
                                        set: { asking = $0 }), onDismiss: comeBack) { ask in
             GuessPage(actions: GuessActions(
@@ -328,8 +303,6 @@ struct QuickSortView: View {
     @ViewBuilder private var cardLines: some View {
         if let pattern = pattern {
             patternLines(pattern)
-        } else if let trip = trip {
-            tripLines(trip)
         } else if pair != nil {
             // TR-30: the question and its reason are on the card.
             EmptyView()
@@ -351,15 +324,6 @@ struct QuickSortView: View {
             .multilineTextAlignment(.center).padding(.horizontal, 32)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 2)
-    }
-
-    /// TR-01 (1327:4974): what Pearl saw, as a question: "A flight, a
-    /// hotel, 5 days in Montréal. A trip?" (TEXT-01).
-    @ViewBuilder private func tripLines(_ trip: TripAsk) -> some View {
-        Text(ChatWords.tripAway(trip) + " " + ChatWords.tripQuestion(trip))
-            .font(Nacre.footnote).foregroundColor(Pearl.ink)
-            .multilineTextAlignment(.center).padding(.horizontal, 32)
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// AI-07 (1315:4227): why Pearl isn't sure, in ink. What Yes does is the
@@ -392,32 +356,21 @@ struct QuickSortView: View {
     /// AI-18: the pattern on top, while there is one; the deck waits under it.
     private var pattern: PatternAsk? { patternAt < patterns.count ? patterns[patternAt] : nil }
 
-    /// TR-01: a likely trip, once the patterns are answered. TR-20: a past
-    /// one only once everything else is (after the new questions).
-    private var trip: TripAsk? {
-        guard pattern == nil, tripAt < trips.count else { return nil }
-        if tripAt < recentTrips { return trips[tripAt] }
-        return pairAt >= pairs.count && index >= deck.count ? trips[tripAt] : nil
-    }
-
-    /// How many of `trips` aren't past trips (they lead the list).
-    private var recentTrips: Int { trips.filter { $0.past == nil }.count }
-
-    /// TR-30: a pair, once the patterns and recent trips are answered.
+    /// TR-30: a pair, once the patterns are answered.
     private var pair: PairAsk? {
-        pattern == nil && tripAt >= recentTrips && pairAt < pairs.count ? pairs[pairAt] : nil
+        pattern == nil && pairAt < pairs.count ? pairs[pairAt] : nil
     }
 
     private var current: Ask? {
-        pattern == nil && trip == nil && pair == nil && index < deck.count ? deck[index] : nil
+        pattern == nil && pair == nil && index < deck.count ? deck[index] : nil
     }
 
     /// Every question Quick sort walks: Needs a look's.
     private var total: Int { deck.count }
 
-    /// What's still to sort, patterns and trips too.
+    /// What's still to sort, patterns and pairs too.
     private var remaining: Int {
-        max(patterns.count - patternAt, 0) + max(trips.count - tripAt, 0) + max(pairs.count - pairAt, 0)
+        max(patterns.count - patternAt, 0) + max(pairs.count - pairAt, 0)
             + max(total - index, 0)
     }
 
@@ -569,7 +522,7 @@ struct QuickSortView: View {
     }
 
     /// What's been answered in this sitting, for the streak.
-    private var sortedSoFar: Int { patternAt + tripAt + pairAt + index }
+    private var sortedSoFar: Int { patternAt + pairAt + index }
 
     private var stack: some View {
         // A+: one card, no peeking stack (G1-QuickSort).
@@ -584,23 +537,6 @@ struct QuickSortView: View {
                     .accessibilityHint(pattern.yesSkip)
                     .accessibilityIdentifier("quick-sort-pattern")
                     .id(pattern.id)
-                    .transition(arrival)
-            } else if let trip = trip {
-                tripCard(trip)
-                    // TR-14 (1347:75265): tapping the card shows its rows.
-                    .onTapGesture {
-                        guard leaving == nil else { return }
-                        seeingTrip = trip
-                    }
-                    .modifier(away)
-                    .gesture(swipe)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAction(named: "Yes") { right() }
-                    .accessibilityAction(named: "Skip") { tripSkip(trip) }
-                    .accessibilityAction(named: "See the \(trip.count)") { seeingTrip = trip }
-                    .accessibilityHint("Yes groups them as one trip. They stay in \(trip.months).")
-                    .accessibilityIdentifier("quick-sort-trip")
-                    .id(trip.key)
                     .transition(arrival)
             } else if let pair = pair {
                 PairAskCard(pair: pair)
@@ -812,38 +748,6 @@ struct QuickSortView: View {
         .overlay(alignment: .topLeading) { stamp(guessing: true) }
     }
 
-    /// TR-01 (1327:4974): one card for the whole trip: the place, what it
-    /// came to (per currency, TR-02m), its dates and count, "Were you in Montréal?" (G7-TripAsk).
-    private func tripCard(_ t: TripAsk) -> some View {
-        VStack(spacing: 8) {
-            // TR-20 (THL-309): "PAST TRIP · 1 OF 6" for a past one.
-            Text(t.overline.uppercased())
-                .font(.custom("Figtree-SemiBold", size: 12, relativeTo: .caption)).tracking(1.2)
-                .foregroundColor(Pearl.action)
-            CFRing(name: t.place ?? "Trip", size: 56,
-                   mark: String((t.place ?? "Trip").filter { $0.isLetter }.prefix(2)).uppercased())
-            if let place = t.place {
-                Text(place).font(Nacre.headline).foregroundColor(Pearl.ink)
-                    .lineLimit(1).truncationMode(.tail)
-            }
-            Text(t.totals.shown)
-                .font(.custom("Fraunces-SemiBold", size: 44, relativeTo: .largeTitle))
-                .foregroundColor(Pearl.ink).lineLimit(1).minimumScaleFactor(0.5)
-            Text(t.line).font(Nacre.footnote).foregroundColor(Pearl.muted)
-                .multilineTextAlignment(.center).lineLimit(2)
-            // G7-TripAsk (approved 2026-11-18): "Were you in Montréal?",
-            // never "A trip?", and what Pearl saw under it.
-            Text(ChatWords.tripQuestion(t))
-                .font(Self.question).foregroundColor(Pearl.ink)
-                .multilineTextAlignment(.center).lineLimit(2)
-                .padding(.top, 8)
-            Text(ChatWords.tripAway(t)).font(Nacre.footnote).foregroundColor(Pearl.muted)
-                .multilineTextAlignment(.center).lineLimit(2)
-        }
-        .modifier(QuickSortCardFace())
-        .overlay(alignment: .topLeading) { stamp(guessing: true) }
-    }
-
     /// YES or SKIP as a guess leans one way (T-64, T-65); ANSWER or SKIP for a
     /// question.
     @ViewBuilder private func stamp(guessing: Bool) -> some View {
@@ -916,7 +820,7 @@ struct QuickSortView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .disabled((current == nil && pattern == nil && trip == nil && pair == nil) || leaving != nil)
+        .disabled((current == nil && pattern == nil && pair == nil) || leaving != nil)
     }
 
     /// The pre-A+ `roundButton` (QuickSortParts.swift, shared with the
@@ -949,7 +853,6 @@ struct QuickSortView: View {
         switch last {
         case .sorted(let s): return s.text.isEmpty ? "Sorted." : s.text
         case .skipped: return nil
-        case .trip(let made): return "\(made.name) is a trip."
         case .pattern(let p): return "\(p.name): \(p.label), from now on."
         case .pair(_, let answer, _): return answer == "yes" ? "One transfer." : nil
         case .older(_, let count, _): return "\(count) more moved."
@@ -985,7 +888,6 @@ struct QuickSortView: View {
         switch last {
         case .sorted(let s): await undo(s)
         case .skipped(let s): await undoSkip(s)
-        case .trip(let made): await undoTrip(made)
         case .pattern(let p): await undoYes(p)
         case .pair(let p, _, let payload): await undoPair(p, payload)
         case .older(let payload, let count, let answer): await undoOlder(payload, count, answer)
@@ -1026,8 +928,8 @@ struct QuickSortView: View {
 
     private func begin() async {
         // Started: today's offer is used, and these questions aren't new any more.
-        // The pattern and trip cards too, or they'd count as new on every open.
-        let keys = asks.map(\.item.key) + patterns.map(\.key) + trips.map(\.key) + pairs.map(\.key)
+        // The pattern and pair cards too, or they'd count as new on every open.
+        let keys = asks.map(\.item.key) + patterns.map(\.key) + pairs.map(\.key)
         let _: OK? = try? await app.api.post("api/quick-sort/seen", ["ids": keys, "start": true])
         if accounts.isEmpty, let overview: AccountsOverview = try? await app.api.get("api/accounts/overview") {
             accounts = overview.linked
@@ -1038,10 +940,6 @@ struct QuickSortView: View {
     private func right() {
         if let pattern = pattern {
             patternYes(pattern)
-            return
-        }
-        if let trip = trip {
-            tripYes(trip)
             return
         }
         if let pair = pair {
@@ -1216,74 +1114,10 @@ struct QuickSortView: View {
         }
     }
 
-    // MARK: TR-01, a trip
-
-    /// Yes: the rows become one trip, named for its place. They stay in their months.
-    private func tripYes(_ t: TripAsk) {
-        guard leaving == nil, !busy else { return }
-        fly(true)
-        Task { await answerTrip(t, "yes") }
-    }
-
-    /// Skip: Pearl never asks about those dates again.
-    private func tripSkip(_ t: TripAsk) {
-        guard leaving == nil, !busy else { return }
-        fly(false)
-        Task { await answerTrip(t, "skip") }
-    }
-
-    private func answerTrip(_ t: TripAsk, _ answer: String) async {
-        busy = true
-        defer { busy = false }
-        do {
-            // The id goes in plain: APIClient encodes the path once (TEST-33).
-            struct Made: Decodable { let trip: Trip? }
-            let made: Made = try await app.api.post("api/trips/asks/\(t.id)/\(answer)", [:])
-            error = nil
-            withAnimation {
-                // G7-TripAsk: a Yes can be undone; a Skip can't (those dates aren't asked again).
-                lastAnswer = made.trip.map { trip in
-                    let name = trip.name.isEmpty ? (t.name ?? "") : trip.name
-                    return .trip(MadeTrip(trip: trip.id, name: name.isEmpty ? "Trip" : name))
-                }
-            }
-            drag = .zero
-            leaving = nil
-            tripAt += 1
-            if remaining == 0 { await finish() }
-        } catch {
-            self.error = app.handle(error)
-            withAnimation(.spring()) { leaving = nil; drag = .zero }
-        }
-    }
-
-    /// Undo on "Trip to Montréal made": the trip goes (its dates aren't
-    /// skipped, so Pearl can ask again) and its card comes back on top.
-    private func undoTrip(_ made: MadeTrip) async {
-        guard !busy else { return }
-        busy = true
-        defer { busy = false }
-        let after = tripAt
-        withAnimation(Self.undoEase) { lastAnswer = nil; done = nil; tripAt = max(tripAt - 1, 0) }
-        do {
-            struct Gone: Decodable {}
-            let _: Gone = try await app.api.delete("api/trips/\(made.trip)", query: ["undo": "1"])
-            error = nil
-            app.changed()
-        } catch {
-            self.error = app.handle(error)
-            withAnimation(Self.undoEase) { tripAt = after }
-        }
-    }
-
     /// Skip, for a guess or a question: it stays in Needs a look.
     private func left() {
         if let pattern = pattern {
             patternSkip(pattern)
-            return
-        }
-        if let trip = trip {
-            tripSkip(trip)
             return
         }
         if let pair = pair {
@@ -1573,77 +1407,6 @@ struct QuickWhoPaid: Identifiable {
     let ask: Ask
     let who: WhoPaidAsk
     var id: String { who.id }
-}
-
-/// TR-14 (G7-TripMore): the trip card's rows before she answers, as a sheet
-/// over the card: "In the trip · 23" with ✕, one card of its first four rows
-/// (face, name over the day, the amount), and "and 19 more", which shows the
-/// rest in place. Each row opens its page; ✕ goes back to the card.
-struct TripRowsSheet: View {
-    @EnvironmentObject private var app: AppModel
-    let count: Int
-    let ids: [String]
-    let onClose: () -> Void
-    @State private var rows: [Transaction] = []
-    @State private var all = false
-    @State private var failed = false
-
-    private static let first = 4
-
-    var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                CFSheetTitle(title: "In the trip · \(count)", close: onClose)
-                ScrollView {
-                    VStack(spacing: 8) {
-                        if rows.isEmpty && !failed {
-                            ProgressView().frame(maxWidth: .infinity).padding(.vertical, 32)
-                        } else if failed && rows.isEmpty {
-                            Text("Couldn’t load the trip’s rows.").font(Nacre.body).foregroundColor(Pearl.muted)
-                                .padding(.vertical, 24)
-                        }
-                        if !rows.isEmpty {
-                            APCard {
-                                ForEach(Array(rows.enumerated()), id: \.element.id) { i, t in
-                                    if i > 0 { APSeparator() }
-                                    NavigationLink { TransactionByID(id: t.id, categories: app.categories) } label: {
-                                        // "Hotel Le Germain" over "Mar 4".
-                                        TransactionRow(t: t, showsCategory: false, showsTrip: false)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                        }
-                        let more = ids.count - rows.count
-                        if !all && more > 0 && !rows.isEmpty {
-                            Button { all = true } label: {
-                                Text("and \(more) more").font(Nacre.subheadline).foregroundColor(Pearl.muted)
-                                    .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityHint("Shows the rest")
-                        }
-                    }
-                    .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 16)
-                }
-            }
-            .cfSheet()
-            .toolbar(.hidden, for: .navigationBar)
-        }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .task(id: all) { await load() }
-    }
-
-    private func load() async {
-        let wanted = all ? ids : Array(ids.prefix(Self.first))
-        var out = rows
-        for id in wanted.dropFirst(rows.count) {
-            if let t: Transaction = try? await app.api.get("api/transactions/\(id)") { out.append(t) }
-            else { failed = true }
-        }
-        rows = out
-    }
 }
 
 /// P4b: a Quick sort card's place as it follows a finger or leaves: moved,

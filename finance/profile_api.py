@@ -663,9 +663,7 @@ def profile_summary():
                     "rules": len(_rules(st)),
                     "recurring": len(st.recurring_transfers()),
                     # AU-01: the AI usage row, for the owner only.
-                    "ai_usage": _owner(),
-                    # Trip check (2026-11-29): why no trip, for the owner only.
-                    "trip_check": _owner()})
+                    "ai_usage": _owner()})
 
 
 def _owner() -> bool:

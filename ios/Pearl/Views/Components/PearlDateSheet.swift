@@ -150,6 +150,9 @@ struct PearlMonthGrid: View {
     let bump: Bool
     let pick: (Date) -> Void
     let step: (Int) -> Void
+    /// TR-41 (TR-Make): a trip's From to To, drawn as one `action-wash`
+    /// band with rounded ends (kit `.cal .d.pick`) instead of a selected day.
+    var span: ClosedRange<Date>? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let cal = Calendar.current
@@ -239,6 +242,7 @@ struct PearlMonthGrid: View {
                 HStack(spacing: 0) {
                     ForEach(0..<7, id: \.self) { col in
                         cell(cells[row * 7 + col]).frame(maxWidth: .infinity)
+                            .background(band(cells[row * 7 + col]))
                     }
                 }
             }
@@ -254,11 +258,30 @@ struct PearlMonthGrid: View {
         return Array(out.prefix(42))
     }
 
+    /// TR-41: the band behind a day in `span`, its ends rounded on the outside.
+    @ViewBuilder
+    private func band(_ day: Date?) -> some View {
+        if let day = day, let span = span, inSpan(day) {
+            let first = cal.isDate(day, inSameDayAs: span.lowerBound)
+            let last = cal.isDate(day, inSameDayAs: span.upperBound)
+            SpanBand(left: first ? 12 : 0, right: last ? 12 : 0)
+                .fill(APlus.actionWash)
+                .frame(height: 44)
+        }
+    }
+
+    private func inSpan(_ day: Date) -> Bool {
+        guard let span = span else { return false }
+        let d = cal.startOfDay(for: day)
+        return d >= cal.startOfDay(for: span.lowerBound) && d <= cal.startOfDay(for: span.upperBound)
+    }
+
     @ViewBuilder
     private func cell(_ day: Date?) -> some View {
         if let day = day {
             PearlDayCell(day: day,
-                         selected: cal.isDate(day, inSameDayAs: selected),
+                         selected: span == nil ? cal.isDate(day, inSameDayAs: selected) : false,
+                         inSpan: inSpan(day),
                          today: cal.isDateInToday(day),
                          allowed: range.allows(day, cal),
                          bump: bump) { pick(day) }
@@ -274,6 +297,8 @@ struct PearlMonthGrid: View {
 private struct PearlDayCell: View {
     let day: Date
     let selected: Bool
+    /// TR-41: inside a trip's From to To (the band is the grid's).
+    var inSpan = false
     let today: Bool
     let allowed: Bool
     let bump: Bool
@@ -282,7 +307,7 @@ private struct PearlDayCell: View {
     var body: some View {
         Button(action: pick) {
             Text("\(Calendar.current.component(.day, from: day))")
-                .font(.custom(selected || today ? "Figtree-SemiBold" : "Figtree-Regular", size: 17, relativeTo: .body))
+                .font(.custom(selected || today || inSpan ? "Figtree-SemiBold" : "Figtree-Regular", size: 17, relativeTo: .body))
                 .monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .foregroundColor(colour)
@@ -296,13 +321,34 @@ private struct PearlDayCell: View {
         .disabled(!allowed)
         .accessibilityHidden(!allowed)
         .accessibilityLabel((today ? "Today, " : "") + PearlDateText.spoken(day))
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(selected || inSpan ? [.isButton, .isSelected] : .isButton)
     }
 
     private var colour: Color {
         if selected { return Pearl.onAction }
         if !allowed { return Pearl.muted.opacity(0.4) }
         return today ? Pearl.action : Pearl.ink
+    }
+}
+
+/// A rectangle with its left and right ends rounded by their own radius.
+struct SpanBand: Shape {
+    let left: CGFloat
+    let right: CGFloat
+
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX + left, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX - right, y: r.minY))
+        p.addArc(tangent1End: CGPoint(x: r.maxX, y: r.minY), tangent2End: CGPoint(x: r.maxX, y: r.maxY), radius: right)
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - right))
+        p.addArc(tangent1End: CGPoint(x: r.maxX, y: r.maxY), tangent2End: CGPoint(x: r.minX, y: r.maxY), radius: right)
+        p.addLine(to: CGPoint(x: r.minX + left, y: r.maxY))
+        p.addArc(tangent1End: CGPoint(x: r.minX, y: r.maxY), tangent2End: CGPoint(x: r.minX, y: r.minY), radius: left)
+        p.addLine(to: CGPoint(x: r.minX, y: r.minY + left))
+        p.addArc(tangent1End: CGPoint(x: r.minX, y: r.minY), tangent2End: CGPoint(x: r.maxX, y: r.minY), radius: left)
+        p.closeSubpath()
+        return p
     }
 }
 

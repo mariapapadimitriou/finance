@@ -638,15 +638,8 @@ def _for_store(st, today: str | None = None) -> dict:
         if pattern_sort.is_on(st) else []
     review["count"] += len(review["pattern_asks"])
     review["open"] += len(review["pattern_asks"])
-    # TR-01: one Quick sort card for each likely trip, behind the same switch.
-    from . import trips
-    # TR-20 (AI4-PastTrips, THL-309): older trips after the new ones, at
-    # most PAST_A_DAY a day, each labelled "Past trip · 1 of 6".
-    review["trip_asks"] = trips.asks(st, trips.candidates(st, txns, today or core_api._today_iso()),
-                                     today or core_api._today_iso()) \
-        if pattern_sort.is_on(st) else []
-    review["count"] += len(review["trip_asks"])
-    review["open"] += len(review["trip_asks"])
+    # TR-01 / TR-20: Pearl no longer asks about trips (product owner,
+    # 2026-11-29); only she makes them (TR-41 to TR-43).
     # TR-30 (AI4-Pair, THL-309): one card for two rows that are very likely
     # the same money moving; their own questions fold into it.
     from . import pair_asks

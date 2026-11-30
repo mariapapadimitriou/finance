@@ -1,18 +1,20 @@
 """Trips: the endpoints (finance/trips.py).
 
 * GET    /api/trips                    every trip, with its totals
-* POST   /api/trips                    Make a trip {ids, name} (TR-07, TR-08)
+* POST   /api/trips                    Make a trip {ids, name, by?} (TR-07, TR-08; by "her" from TR-42)
+* GET    /api/trips/range?start&end    TR-42: the rows between two dates, each with suggest_off
 * GET    /api/trips/<id>               the trip's page (TR-02, TR-03): totals, months, categories, rows
 * PUT    /api/trips/<id>               Rename {name} (renames its tag too) · Add {add} · Remove some {remove}
 * DELETE /api/trips/<id>               It wasn't a trip: the trip and its tag go, the rows stay
                                         (?undo=1: Undo after Make a trip; its dates aren't skipped)
 * POST   /api/trips/<id>/restore       Undo on "Not a trip" (TR-13): the same trip back, dates unskipped
-* GET    /api/trips/asks               TR-01: likely trips Pearl asks about (away from home, trips@3)
-* POST   /api/trips/asks/<id>/yes      Yes: one trip, named for its place
-* POST   /api/trips/asks/<id>/skip     Skip: never asked about those dates again
+
+Pearl no longer detects trips (product owner, 2026-11-29): only she makes them.
 """
 
 from __future__ import annotations
+
+from datetime import date
 
 from flask import jsonify, request
 
@@ -39,36 +41,30 @@ def trips_make():
     st = store()
     body = request.get_json(silent=True) or {}
     try:
-        trip = trips.create(st, _ids(body), body.get("name") or "", "you", core._today_iso())
+        by = "her" if body.get("by") == "her" else "you"
+        trip = trips.create(st, _ids(body), body.get("name") or "", by, core._today_iso())
     except trips.Problem as exc:
         return jsonify({"error": str(exc)}), 400
     return jsonify({"ok": True, "trip": trips.summary(st, trip)})
 
 
-@bp.get("/trips/asks")
-def trips_asks():
-    st = store()
-    return jsonify({"asks": trips.candidates(st, st.all_transactions(), core._today_iso())})
-
-
-@bp.post("/trips/asks/<cid>/yes")
-def trips_ask_yes(cid: str):
-    st = store()
+def _iso(text: str | None) -> str | None:
     try:
-        trip = trips.ask_yes(st, cid, core._today_iso())
-    except trips.Problem as exc:
-        return jsonify({"error": str(exc)}), 400
-    if trip is None:
-        return jsonify({"error": "Nothing to say yes to."}), 404
-    return jsonify({"ok": True, "trip": trips.summary(st, trip)})
+        return date.fromisoformat(text or "").isoformat()
+    except ValueError:
+        return None
 
 
-@bp.post("/trips/asks/<cid>/skip")
-def trips_ask_skip(cid: str):
+@bp.get("/trips/range")
+def trips_range():
+    """TR-42: what she spent between the dates she picked on TR-41."""
+    start, end = _iso(request.args.get("start")), _iso(request.args.get("end"))
+    if start is None or end is None:
+        return jsonify({"error": "Pick both dates."}), 400
+    if start > end:
+        start, end = end, start
     st = store()
-    if not trips.ask_skip(st, cid, core._today_iso()):
-        return jsonify({"error": "Nothing to skip."}), 404
-    return jsonify({"ok": True})
+    return jsonify(trips.in_range(st, core._txlist_rows(st), start, end))
 
 
 @bp.get("/trips/<trip_id>")

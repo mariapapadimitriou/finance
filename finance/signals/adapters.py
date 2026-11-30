@@ -197,21 +197,6 @@ def income_kind_rules(st, txns, today, version):
     return out
 
 
-# ── trips.py: likely trips ────────────────────────────────────────────────
-
-def trips(st, txns, today, version):
-    """TR-01's likely trips: away from home, in person (trips@4)."""
-    from .. import trips as tr
-    out = []
-    for c in tr.candidates(st, txns, today):
-        out.append(Detection(
-            kind="trip", txn_ids=tuple(c["ids"]), detector="trips", version=version, key=c["id"],
-            evidence=evidence(count=len(c["ids"]), first=c["start"], last=c["end"],
-                              days=c["days"], place=c["place"], flight=c["flight"],
-                              hotel=c["hotel"], fees=c["fees"])))
-    return out
-
-
 # ── transfers.py: both ends of one transfer ──────────────────────────────
 
 def transfers(st, txns, today, version):

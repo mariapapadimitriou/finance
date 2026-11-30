@@ -106,13 +106,6 @@ class TestAdaptersMatchTheModules:
             assert [(s["key"], s["ids"]) for s in old] == [(d.key, list(d.txn_ids)) for d in new]
         assert any(found(st, "income_bills.rent", day) for _, st, day in ledgers)
 
-    def test_trips(self, ledgers):
-        from finance import trips
-        for _, st, day in ledgers:
-            old = trips.candidates(st, st.all_transactions(), day)
-            new = found(st, "trips", day)
-            assert [(c["id"], c["ids"]) for c in old] == [(d.key, list(d.txn_ids)) for d in new]
-
     def test_transfer_pairs(self, ledgers):
         from finance.transfers import transfer_pairs
         for _, st, day in ledgers:
@@ -328,12 +321,12 @@ class TestSummary:
     def test_precision_undo_rate_and_volume(self, client):
         st = client.st
         for k in range(4):
-            signals.outcome(st, "trips", f"t{k}", "trip", "yes")
-        signals.outcome(st, "trips", "t9", "trip", "not_this")
-        signals.outcome(st, "trips", "t8", "trip", "skip")
-        signals.outcome(st, "trips", "t0", "trip", "undo")
+            signals.outcome(st, "duplicates", f"t{k}", "duplicate", "yes")
+        signals.outcome(st, "duplicates", "t9", "duplicate", "not_this")
+        signals.outcome(st, "duplicates", "t8", "duplicate", "skip")
+        signals.outcome(st, "duplicates", "t0", "duplicate", "undo")
         (row,) = signals.summary(st)["detectors"]
-        assert row["detector"] == "trips" and row["version"] == "4"
+        assert row["detector"] == "duplicates" and row["version"] == "1"
         assert row["yes"] == 4 and row["not_this"] == 1 and row["skip"] == 1
         assert row["precision"] == 0.8 and row["undo_rate"] == 0.25
         assert row["detections"] == 6 and row["answered"] == 7

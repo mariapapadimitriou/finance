@@ -52,14 +52,11 @@ struct ProfileSummary: Decodable {
     var recurring: Int? = nil
     /// AU-01: the owner sees Profile › AI usage; everyone else, nothing.
     var aiUsage: Bool? = nil
-    /// Trip check (2026-11-29): the owner's "Why no trip?"; everyone else, nothing.
-    var tripCheck: Bool? = nil
 
     enum CodingKeys: String, CodingKey {
         case accounts, rules, recurring
         case needsYou = "needs_you"
         case aiUsage = "ai_usage"
-        case tripCheck = "trip_check"
     }
 }
 
@@ -1755,8 +1752,6 @@ struct Review: Decodable {
     let threePayMonth: [PayMonth]
     /// AI-18: patterns Pearl asks about once, before it sorts any (Quick sort).
     var patternAsks: [PatternAsk] = []
-    /// TR-01: likely trips Pearl asks about, one card each (Quick sort).
-    var tripAsks: [TripAsk] = []
     /// TR-30 (THL-309): two rows that look like one payment between her accounts.
     var pairAsks: [PairAsk] = []
     /// Answers given today, and rows Pearl sorted without asking.
@@ -1793,7 +1788,6 @@ struct Review: Decodable {
         case pearlSorted = "pearl_sorted"
         case youSorted = "you_sorted"
         case patternAsks = "pattern_asks"
-        case tripAsks = "trip_asks"
         case pairAsks = "pair_asks"
     }
 
@@ -1818,8 +1812,6 @@ struct Review: Decodable {
         pearlSorted = (try? c.decodeIfPresent(Int.self, forKey: .pearlSorted)) ?? 0
         youSorted = (try? c.decodeIfPresent(Int.self, forKey: .youSorted)) ?? 0
         patternAsks = (try? c.decodeIfPresent([Lenient<PatternAsk>].self, forKey: .patternAsks))?
-            .compactMap { $0.value } ?? []
-        tripAsks = (try? c.decodeIfPresent([Lenient<TripAsk>].self, forKey: .tripAsks))?
             .compactMap { $0.value } ?? []
         pairAsks = (try? c.decodeIfPresent([Lenient<PairAsk>].self, forKey: .pairAsks))?
             .compactMap { $0.value } ?? []
@@ -2311,56 +2303,6 @@ extension Array where Element == MoneyTotal {
     /// "$1,284.60"; with more than one currency "$1,240 CAD + $310 USD" (TR-02m).
     var shown: String { Format.totals(map { ($0.currency, $0.amount) }) }
     var mixed: Bool { count > 1 }
-}
-
-/// TR-01: a likely trip Pearl asks about, from GET /api/review's `trip_asks`.
-struct TripAsk: Decodable, Identifiable, Hashable {
-    /// "2026-03-04:2026-03-09".
-    let id: String
-    let key: String
-    let ids: [String]
-    let start: String
-    let end: String
-    let days: Int
-    var place: String? = nil
-    var flight: Bool? = nil
-    var hotel: Bool? = nil
-    var fees: Bool? = nil
-    /// "Trip to Montréal", or "" with no place.
-    var name: String? = nil
-    let count: Int
-    let totals: [MoneyTotal]
-    var monthNames: [String]? = nil
-    /// TR-20 (THL-309): a past trip's place in today's few, "Past trip · 1 of 6".
-    var past: Past? = nil
-
-    struct Past: Decodable, Hashable {
-        let n: Int
-        let of: Int
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case id, key, ids, start, end, days, place, flight, hotel, fees, name, count, totals, past
-        case monthNames = "month_names"
-    }
-
-    /// The card's caps: "A TRIP", or "PAST TRIP · 1 OF 6".
-    var overline: String { past.map { "Past trip · \($0.n) of \($0.of)" } ?? "A trip" }
-
-    /// "Mar 4–9 · 23 transactions".
-    var line: String { "\(Format.span(start, end)) · \(count) transaction\(count == 1 ? "" : "s")" }
-
-    /// TR-01's caption: "A flight, a hotel, 5 days in Montréal." With no
-    /// place it ends "5 days away." (note 1329:69536, Wording; TEXT-01).
-    var story: String {
-        let lead = [flight == true ? "a flight" : nil, hotel == true ? "a hotel" : nil].compactMap { $0 }
-        let stay = "\(days) day\(days == 1 ? "" : "s")" + (place.map { " in \($0)" } ?? " away")
-        let text = lead.isEmpty ? stay : lead.joined(separator: ", ") + ", " + stay
-        return text.prefix(1).uppercased() + text.dropFirst() + "."
-    }
-
-    /// "March", "March and April".
-    var months: String { Format.andList(monthNames ?? [Format.monthName(String(start.prefix(7)))]) }
 }
 
 /// TR-30 (AI4-Pair, THL-309): one Quick sort card about one pair, from

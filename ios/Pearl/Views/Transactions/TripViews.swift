@@ -7,7 +7,7 @@ import SwiftUI
 // each row still counts in its own. Pearl converts nothing, so a trip across
 // currencies is totalled per currency (TR-02m).
 //
-// TR-01  Quick sort's trip card (QuickSortView)
+// TR-01  Quick sort's trip card: gone (2026-11-29, only she makes trips)
 // TR-02  The trip's page · TR-02m in two currencies (TripPage)
 // TR-04  Trip options, ••• on the page (TripOptionsSheet)
 // TR-05  Cash flow rows "Shopping · Trip to Montréal" (TransactionRow)
@@ -23,6 +23,7 @@ import SwiftUI
 // TR-17  The Calendar's Trips card (TripsCard; its rows are TripListRow)
 // TR-17e The Trips card with no trips yet (TripsCard)
 // TR-18  Trips, by year (AllTripsPage)
+// TR-40  + on Trips, Make a trip on the Trips card · TR-41–TR-43 (MakeTripFlow)
 //
 // A+ (REDESIGN-14): the Claude Design boards G7-Trip and G7-TripCal.
 
@@ -610,7 +611,7 @@ struct TripLoadFailed: View {
 // MARK: - TR-17 / TR-17e / TR-18 (A+ G7-TripCal)
 
 /// TR-17 (G7-TripCal 1): the Calendar's Trips card under the grid and
-/// legend. TRIPS with See all on the right, then up to three trips on the A+
+/// legend. TRIPS with Make a trip (TR-40) and See all on the right, then up to three trips on the A+
 /// card, each its face, name over dates, the total in plum (no minus) and
 /// the chevron, opening its page (TR-02). TR-17e (G7-TripCal 2): no trips
 /// yet, one line, no See all. Shown once the month has loaded.
@@ -627,6 +628,16 @@ struct TripsCard: View {
                     .accessibilityLabel("Trips")
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
+                // TR-40 (TR-Make): Make a trip, beside See all; it opens Trips
+                // with TR-41's dates sheet, so the new trip lands there (TR-43).
+                NavigationLink { AllTripsPage(startsMaking: true) } label: {
+                    Text("Make a trip").font(.custom("Figtree-Medium", size: 15, relativeTo: .subheadline))
+                        .foregroundColor(Pearl.link)
+                        .frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, -13)
+                .accessibilityIdentifier("trips-card-make")
                 if !trips.isEmpty {
                     NavigationLink { AllTripsPage() } label: {
                         Text("See all").font(.custom("Figtree-Medium", size: 15, relativeTo: .subheadline))
@@ -635,13 +646,14 @@ struct TripsCard: View {
                     }
                     .buttonStyle(.plain)
                     .padding(.vertical, -13)
+                    .padding(.leading, 12)
                     .accessibilityLabel("See all trips")
                 }
             }
             .padding(.horizontal, 4)
             APCard {
                 if trips.isEmpty {
-                    Text("No trips yet. Pearl asks when it spots one.")
+                    Text("No trips yet.")
                         .font(Nacre.body).foregroundColor(Pearl.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 16).padding(.vertical, 12)
@@ -731,12 +743,18 @@ struct TripCardRow: View {
 /// TR-18 (G7-TripCal 3): Trips, from See all on the Calendar's Trips card.
 /// The glass Back, "Trips" large in Fraunces, then each year ("2026") over
 /// its card, newest first; each row opens its page (TR-02). GET /api/trips.
+/// TR-40 (TR-Make): + at the top right makes a trip by its dates (TR-41,
+/// TR-42); TR-43, the new trip in the list with "Trip to Montréal made." and Undo.
 @MainActor
 struct AllTripsPage: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.dismiss) private var dismiss
+    /// From the Trips card's Make a trip: TR-41 opens at once.
+    var startsMaking = false
     @State private var trips: [Trip]?
     @State private var error: String?
+    @State private var making: MakingTrip?
+    @State private var started = false
 
     var body: some View {
         ScrollView {
@@ -774,8 +792,40 @@ struct AllTripsPage: View {
             ToolbarItem(placement: .navigationBarLeading) {
                 TripGlassButton(symbol: "chevron.left", label: "Back") { dismiss() }
             }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                CFGlassButton(label: "Make a trip", size: CFGlassSize.besideCircle, action: { making = MakingTrip() }) {
+                    Image(systemName: "plus").font(.system(size: CFGlassSize.besideCircleGlyph, weight: .semibold))
+                }
+                .accessibilityIdentifier("trips-make")
+            }
+        }
+        .sheet(item: $making, onDismiss: {
+            // Opened from the card with no trips yet and closed without one:
+            // there's no empty Trips page, so back to the card.
+            if trips?.isEmpty == true { dismiss() }
+        }) { _ in
+            MakeTripSheet(onClose: { making = nil }) { trip in
+                made(trip)
+            }
+        }
+        .onAppear {
+            guard startsMaking, !started else { return }
+            started = true
+            making = MakingTrip()
         }
         .reloads { await load() }
+    }
+
+    /// TR-43: the trip in the list at once, its toast, and Undo (it takes the
+    /// trip and its tag away; DELETE ?undo=1).
+    private func made(_ trip: Trip) {
+        trips = [trip] + (trips ?? []).filter { $0.id != trip.id }
+        making = nil
+        let api = app.api, id = trip.id
+        app.say("\(trip.name) made.") {
+            let _: OK = try await api.delete("api/trips/\(id)", query: ["undo": "1"])
+        }
+        app.changed()
     }
 
     /// The years, newest first, each with its trips newest first.
@@ -792,9 +842,9 @@ struct AllTripsPage: View {
     private func load() async {
         do {
             let reply: Reply = try await app.api.get("api/trips")
-            // No frame for an empty Trips: it opens only from a card that
-            // has trips, so if the last one has gone, go back to that card.
-            if reply.trips.isEmpty && trips != nil { dismiss(); return }
+            // No frame for an empty Trips: if the last one has gone (Undo),
+            // go back to the card. Opened to make the first, it waits.
+            if reply.trips.isEmpty && trips?.isEmpty == false && making == nil { dismiss(); return }
             trips = reply.trips
             error = nil
         } catch {

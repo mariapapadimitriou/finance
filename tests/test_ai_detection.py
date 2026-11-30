@@ -12,11 +12,10 @@ model calls, and every detection still waits for her answer.
 
 import json
 import os
-from datetime import date
 
 import pytest
 
-from finance import pair_asks, trips as tr
+from finance import pair_asks
 from finance.models import Transaction
 from finance.signals import ledger
 from test_worth_a_look import TODAY, client, crave, items, netflix, post, tx  # noqa: F401
@@ -193,32 +192,3 @@ def test_yes_on_a_pair_links_them_with_undo(client):
     assert linked[p["out"]] and linked[p["out"]] == linked[p["in"]]
     assert [o["outcome"] for o in ledger.outcomes(client.st, "transfers.pair_ask")] == ["yes"]
     assert client.post(f"/api/quick-sort/pairs/{p['out']}/{p['in']}/maybe").status_code == 400
-
-
-# ── TR-20 · past trips ──────────────────────────────────────────────────
-
-def _cand(start, end):
-    return {"id": f"{start}:{end}", "key": f"trip:{start}:{end}", "start": start, "end": end, "ids": []}
-
-
-class TestPastTrips:
-    def test_recent_first_then_three_past_a_day_labelled(self, tmp_path):
-        from finance.store import Store
-        st = Store(str(tmp_path / "t.db"), url="")
-        today = "2026-11-15"
-        cands = [_cand("2026-10-01", "2026-10-05")] + [_cand(f"20{y}-06-01", f"20{y}-06-05")
-                                                       for y in (25, 24, 23, 22, 21, 20)]
-        got = tr.asks(st, cands, today)
-        assert [c["id"] for c in got] == [c["id"] for c in cands[:4]]
-        assert got[0].get("past") is None
-        assert [c["past"] for c in got[1:]] == [{"n": 1, "of": 6}, {"n": 2, "of": 6}, {"n": 3, "of": 6}]
-        tr._count_past(st, cands[1], today)               # one past trip answered today
-        got = tr.asks(st, cands[2:], today)
-        assert [c["past"] for c in got] == [{"n": 2, "of": 6}, {"n": 3, "of": 6}]
-        assert [c["past"]["n"] for c in tr.asks(st, cands[2:], "2026-11-16")] == [1, 2, 3]
-
-    def test_a_recent_trip_is_not_counted(self, tmp_path):
-        from finance.store import Store
-        st = Store(str(tmp_path / "t.db"), url="")
-        tr._count_past(st, _cand("2026-10-01", "2026-10-05"), "2026-11-15")
-        assert tr._past_answered(st, "2026-11-15") == 0

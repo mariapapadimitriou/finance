@@ -1184,7 +1184,7 @@ final class PersonJourneysUITests: XCTestCase {
 
     /// AI Phase 4, part 1 (THL-309; run_journeys.py's seed_ai): WL-20's price
     /// rise and WL-21's forgotten subscription on Home, each sheet and its
-    /// answer; then Quick sort's TR-30 pair card and TR-20's past trip.
+    /// answer; then Quick sort's TR-30 pair card.
     func testAIDetections() {
         launch("light")
         let rise = app.buttons["worth-sheet-price_rise"]
@@ -1218,40 +1218,80 @@ final class PersonJourneysUITests: XCTestCase {
         step("TR-30 pair")
         tap(button("Yes"), "Yes on the pair")
         step("TR-30 linked", settle: 3)
-        tries = 0
-        while !text(containing: "PAST TRIP").exists && tries < 40 {
-            if !button("Skip").waitForExistence(timeout: 5) { break }
-            button("Skip").tap()
-            sleep(1)
-            tries += 1
-        }
-        XCTAssertTrue(text(containing: "PAST TRIP").waitForExistence(timeout: 10), "No past trip card")
-        step("TR-20 past trip")
     }
 
-    /// 2026-11-28 (run_journeys.py's seed_home_trip): Home's "Were you away …?"
-    /// opens its trip card (the tap did nothing on her iPhone), and Skip there
-    /// takes it off Home for good.
-    func testHomeTripOpensItsCard() {
-        launch("light")
-        let row = anyButton(containing: "Were you")
-        if !row.waitForExistence(timeout: 10) { _ = scrollToFind(row) }
-        XCTAssertTrue(row.waitForExistence(timeout: 15), "No trip in For you")
-        step("for you trip")
-        tap(row, "the trip in For you")
-        let card = app.descendants(matching: .any)["quick-sort-trip"]
-        XCTAssertTrue(card.waitForExistence(timeout: 10), "The trip didn't open")
-        step("TR-01 its card")
-        tap(button("Skip"), "Skip")
-        step("skipped", settle: 2)
-        if !app.tabBars.buttons["Home"].isHittable {
-            let close = button("Done").exists ? button("Done") : button("Close")
-            if close.waitForExistence(timeout: 5) { close.tap() }
+    /// TR-40 to TR-43 (TR-Make; run_journeys.py's seed_make_trip): Cash
+    /// flow › Calendar › See all › + on Trips; From and To on TR-41; TR-42's
+    /// purchases, one unticked, the name typed over "Trip"; Make trip; the
+    /// toast and the new trip on Trips. Then TR-41 and TR-42 in dark.
+    func testMakeTripByDates() {
+        for scheme in ["light", "dark"] {
+            launch(scheme)
+            app.tabBars.buttons["Cash flow"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            sleep(2)
+            // The switch at the top of Cash flow (as testCalendarDayCardPaymentAndMoneyIn).
+            let calendarTab = app.buttons.matching(NSPredicate(format: "label == 'Calendar'")).firstMatch
+            for _ in 0..<4 where !(calendarTab.exists && calendarTab.frame.minY > 100) {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.01)).tap()
+                sleep(1)
+            }
+            calendarTab.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            sleep(3)
+            let seeAll = app.buttons["See all trips"]
+            XCTAssertTrue(scrollToFind(seeAll), "No See all on the Trips card")
+            if scheme == "light" {
+                XCTAssertTrue(app.buttons["trips-card-make"].exists, "No Make a trip beside See all")
+                step("TR-40 the Trips card")
+            }
+            tap(seeAll, "See all")
+            tap(app.buttons["trips-make"], "+ on Trips")
+            step("TR-41 when was the trip")
+            let cal = Calendar.current
+            let from = cal.date(byAdding: .day, value: scheme == "light" ? -6 : -20, to: Date())!
+            let to = cal.date(byAdding: .day, value: scheme == "light" ? -2 : -16, to: Date())!
+            var shown = cal.dateComponents([.year, .month], from: Date())
+            pickDay(from, shown: &shown)
+            pickDay(to, shown: &shown)
+            step("TR-41 the range")
+            tap(app.buttons["sheet-primary"], "Show purchases")
+            let go = app.buttons["make-trip-go"]
+            XCTAssertTrue(go.waitForExistence(timeout: 15), "No TR-42")
+            step("TR-42 the purchases")
+            if scheme == "dark" { break }
+            let total = app.staticTexts.matching(identifier: "make-trip-total").firstMatch.label
+            let firstRow = app.buttons.matching(identifier: "make-trip-row").firstMatch
+            XCTAssertTrue(firstRow.isSelected, "The first purchase isn't ticked")
+            tap(firstRow, "the first purchase")
+            XCTAssertFalse(firstRow.isSelected, "One tap didn't untick it")
+            XCTAssertNotEqual(app.staticTexts.matching(identifier: "make-trip-total").firstMatch.label, total, "The total didn't change")
+            step("TR-42 one unticked")
+            let name = app.textFields["make-trip-name"]
+            tap(name, "the name")
+            name.typeText("Weekend away")
+            XCTAssertEqual(name.value as? String, "Weekend away", "Typing didn't replace Trip")
+            step("TR-42 named")
+            tap(go, "Make trip")
+            XCTAssertTrue(text(containing: "Weekend away made.").waitForExistence(timeout: 10), "No toast")
+            XCTAssertTrue(anyButton(containing: "Weekend away").waitForExistence(timeout: 10), "Not on Trips")
+            step("TR-43 made")
         }
-        XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 10), "Quick sort didn't close")
-        sleep(2)
-        XCTAssertFalse(anyButton(containing: "Were you").exists, "The skipped trip is still on Home")
-        step("home without it")
+    }
+
+    /// TR-41: a day on the month card, moving to its month first.
+    private func pickDay(_ day: Date, shown: inout DateComponents) {
+        let cal = Calendar.current
+        let want = cal.dateComponents([.year, .month], from: day)
+        while (shown.year!, shown.month!) != (want.year!, want.month!) {
+            let back = (want.year!, want.month!) < (shown.year!, shown.month!)
+            tap(app.buttons[back ? "Previous month" : "Next month"], "the month arrow")
+            let m = cal.date(byAdding: .month, value: back ? -1 : 1, to: cal.date(from: shown)!)!
+            shown = cal.dateComponents([.year, .month], from: m)
+            sleep(1)
+        }
+        let f = DateFormatter()
+        f.setLocalizedDateFormatFromTemplate("EEEEMMMMd")
+        let cell = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", f.string(from: day))).firstMatch
+        tap(cell, "day \(f.string(from: day))")
     }
 
     /// Home in light and dark, with the tree, to learn the screen.

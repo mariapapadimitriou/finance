@@ -243,6 +243,22 @@ def seed_over(db_path: str, journey: str) -> None:
 
 # Split my part in Options: Corner Bistro and Harbour Furniture on a joint
 # card at 50/50, Lantern Books on one that's all hers unless she marks it.
+# TR-40 to TR-43 (TR-Make, 2026-11-29): Trips › + makes a trip by its dates.
+# One trip two months ago, so the Calendar's Trips card has See all.
+MAKE_TRIP = "testMakeTripByDates"
+
+
+def seed_make_trip(db_path: str) -> None:
+    from finance import trips
+    from finance.store import Store
+    store = Store(db_path)
+    today = date.today()
+    old = sorted((t for t in store.all_transactions()
+                  if t.amount > 0 and 60 <= (today - date.fromisoformat(t.date[:10])).days <= 62),
+                 key=lambda t: t.date)[:3]
+    trips.create(store, [t.fingerprint for t in old], "Toronto", "her", today.isoformat())
+
+
 JOINT = "testJointSplitInOptions"
 
 
@@ -291,8 +307,9 @@ def seed_ask(db_path: str) -> None:
 
 
 # AI Phase 4, part 1 (THL-309): a price rise on a bill she counts (WL-20),
-# the demo's subscriptions she never answered (WL-21), a card payment that
-# took six days (TR-30), and two trips months ago (TR-20).
+# the demo's subscriptions she never answered (WL-21), and a card payment
+# that took six days (TR-30). No trips: Pearl no longer detects them
+# (2026-11-29).
 AI = "testAIDetections"
 
 
@@ -323,25 +340,6 @@ def seed_ai(db_path: str) -> None:
          "td_chq_2210", "TD Chequing ••2210", "depository")
     load([(day(2), "PAYMENT RECEIVED - THANK YOU", -500.00, {"issuer_category": "TRANSFER_IN_ACCOUNT_TRANSFER"})],
          "scotia_visa_8830", "Scotiabank Visa ••8830", "credit")
-    # trips@3 (2026-11-29): only geography makes a trip, so she needs a home
-    # city (Toronto, in person every week or so), and each trip is spending
-    # in person somewhere else. A recent one for Home, with its flight
-    # bought seven weeks ahead (it joins the trip), and two months ago.
-    trips_ = ((33, "Montréal", ["CAFE OLIMPICO", "MARCHE JEAN-TALON", "BAGEL ST-VIATEUR", "LIBRAIRIE DRAWN"], 50),
-              (240, "Lisbon", ["PASTELARIA BELEM", "TASCA DO CHICO", "MERCADO RIBEIRA",
-                               "TRAM 28 KIOSK", "LX FACTORY BOOKS"], 10),
-              (330, "Halifax", ["BLUENOSE DINER", "WATERFRONT LOBSTER", "SPRING GARDEN BOOKS",
-                                "HALIFAX SEAPORT MKT"], 10))
-    away_days = {n for start, *_ in trips_ for n in range(start - 6, start + 4)}
-    local = ["QUEEN ST CAFE", "DUNDAS GROCER", "KENSINGTON DELI", "HARBOURFRONT PHARMACY"]
-    load([(day(n), local[k % 4], 11.0 + (k * 7) % 19, {"city": "Toronto", "channel": "in store"})
-          for k, n in enumerate(range(400, 1, -9)) if n not in away_days],
-         "scotia_visa_8830", "Scotiabank Visa ••8830", "credit")
-    for start, city, shops, ahead in trips_:
-        rows = [(day(start + ahead), "SKYWAYS AIR 0142", 640.00, {"issuer_category": "TRAVEL_FLIGHTS"})]
-        rows += [(day(start - i // 2), f"{s} {i}", 18.0 + 4.25 * i, {"city": city, "channel": "in store"})
-                 for i, s in enumerate(shops + shops[:1])]
-        load(rows, "scotia_visa_8830", "Scotiabank Visa ••8830", "credit")
     # She counts the streaming bill (I-04), so its rise is worth a look.
     merchant = next(t.merchant for t in store.all_transactions() if t.description.startswith("VIDEOSTREAM"))
     state = ib.load(store)
@@ -349,30 +347,12 @@ def seed_ai(db_path: str) -> None:
     state["bills_on"] = day(200)
     ib.save(store, state)
     pattern_sort.switched_on(store)
-    # Every other question skipped, so Quick sort is the new cards: the
-    # recent trip, the pair, then the past trips (they come after the rest).
+    # Every other question skipped, so Quick sort is the new cards: the pair.
     from finance.quick_sort import questions
     from finance.review import for_store
     for key, _ in questions(for_store(store, today.isoformat())):
-        if not key.startswith(("pair:", "trip:", "pat:")):
+        if not key.startswith(("pair:", "pat:")):
             store.skip_review(key)
-
-
-# 2026-11-28: Home's "Were you away …?" opens its card (a tap that did
-# nothing on her iPhone), and Skip there takes it off Home for good. The AI
-# seed, with For you down to the trip.
-HOME_TRIP = "testHomeTripOpensItsCard"
-
-
-def seed_home_trip(db_path: str) -> None:
-    from finance import worth_a_look as wal
-    from finance.store import Store
-    seed_ai(db_path)
-    store = Store(db_path)
-    today = date.today()
-    for it in wal.candidates(store, today):
-        if it["kind"] != "trip":
-            wal._set_state(store, it["id"], "not_now", today)
 
 
 # THL-309 (engBOT's SmartSortingUITests): Pearl sorts for you on Rules, a
@@ -538,14 +518,14 @@ def main() -> int:
                 elif journey == AI:
                     seed_ai(db_path)
                     subprocess.run(["xcrun", "simctl", "uninstall", udid, "com.mariapapadimitriou.pearl"], capture_output=True)
-                elif journey == HOME_TRIP:
-                    seed_home_trip(db_path)
-                    subprocess.run(["xcrun", "simctl", "uninstall", udid, "com.mariapapadimitriou.pearl"], capture_output=True)
                 elif journey == CALM:
                     seed_calm(db_path)
                     subprocess.run(["xcrun", "simctl", "uninstall", udid, "com.mariapapadimitriou.pearl"], capture_output=True)
                 elif journey == SMART:
                     seed_smart(db_path)
+                    subprocess.run(["xcrun", "simctl", "uninstall", udid, "com.mariapapadimitriou.pearl"], capture_output=True)
+                elif journey == MAKE_TRIP:
+                    seed_make_trip(db_path)
                     subprocess.run(["xcrun", "simctl", "uninstall", udid, "com.mariapapadimitriou.pearl"], capture_output=True)
                 elif journey == JOINT:
                     seed_joint(db_path)

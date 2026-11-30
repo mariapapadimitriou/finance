@@ -892,24 +892,6 @@ enum ChatWords {
     }
 
 
-    /// Quick sort's trip question (approved 2026-11-18): "Were you in
-    /// Montréal?", never "A trip?". Without a place: "Was this a trip?".
-    static func tripQuestion(_ t: TripAsk) -> String {
-        guard let place = t.place?.trimmingCharacters(in: .whitespaces), !place.isEmpty else {
-            return "Was this a trip?"
-        }
-        return "Were you in \(place)?"
-    }
-
-    /// Under it: "A flight, a hotel, 5 days away." The place is in the
-    /// question, so not again here.
-    static func tripAway(_ t: TripAsk) -> String {
-        let lead = [t.flight == true ? "a flight" : nil, t.hotel == true ? "a hotel" : nil].compactMap { $0 }
-        let stay = "\(t.days) day\(t.days == 1 ? "" : "s") away"
-        let text = lead.isEmpty ? stay : lead.joined(separator: ", ") + ", " + stay
-        return text.prefix(1).uppercased() + text.dropFirst() + "."
-    }
-
     /// PC-12.
     static func planLead(months: Int) -> String {
         "Here\u{2019}s a plan from your last \(months == 1 ? "month" : "\(months) months"). Nothing changes until you set it."

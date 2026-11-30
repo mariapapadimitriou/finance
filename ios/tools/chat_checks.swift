@@ -441,19 +441,6 @@ struct ChatChecks {
             expect(!r.reads.contains { $0.0 == "api/chat/asks" }, "never reads what Pearl found")
         }
 
-        // Quick sort's trip question (its words live in ChatWords): never "A trip?".
-        do {
-            let noPlace: TripAsk = try! decode("""
-            {"id": "x", "key": "trip:x", "ids": ["t1"], "start": "2026-06-12", "end": "2026-06-16", "days": 4,
-             "flight": true, "count": 18, "totals": [{"currency": "CAD", "amount": 1240}]}
-            """)
-            expect(ChatWords.tripQuestion(noPlace) == "Was this a trip?", "no place: \(ChatWords.tripQuestion(noPlace))")
-            expect(ChatWords.tripAway(noPlace) == "A flight, 4 days away.", "no hotel: \(ChatWords.tripAway(noPlace))")
-            let t: TripAsk = try! decode(trip)
-            expect(ChatWords.tripQuestion(t) == "Were you in Montréal?", "Quick sort's trip question names the place")
-            expect(ChatWords.tripAway(t) == "A flight, a hotel, 5 days away.", "its line: \(ChatWords.tripAway(t))")
-        }
-
         // G7-Confirm (NEW): Undo on the toast after Set it puts the plan back as it was.
         do {
             let r = server(), w = FakeWriter()
