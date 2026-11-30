@@ -155,7 +155,8 @@ def test_a_usd_card_used_at_home_is_not_abroad(client):
     assert asks(client) == []
 
 
-# ── Why no trip (read only, never an endpoint) ─────────────────────────────
+# ── Why no trip (read only; only the owner's Trip check shows it, ──────────
+#    tests/test_trips_check.py)
 
 def test_explain_says_why(client):
     home(client)

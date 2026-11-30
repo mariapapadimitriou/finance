@@ -14,6 +14,11 @@ Her bank never gives Plaid a city, so trips@3 (geography from Plaid's
    never a guess.
 3. A billing currency that isn't her home one: abroad (the country, where
    the currency belongs to one).
+4. A foreign amount written into the text ("USD 25.00 @ 1.3845",
+   "FOREIGN AMT 25.00 USD", "EUR 18,40", "€18.40", "US$25.00"), where her
+   bank bills in her home currency but prints what was charged abroad.
+   Only an ISO code or a clear symbol next to an amount counts; never CAD
+   or her home currency, never a bare "$" (trips@4, 2026-11-29).
 
 To teach it a new descriptor shape, add a pattern to PATTERNS.
 """
@@ -73,6 +78,13 @@ CURRENCY_COUNTRY = {
     "IDR": "ID", "PHP": "PH", "INR": "IN", "AED": "AE", "ILS": "IL", "EGP": "EG", "MAD": "MA",
     "ZAR": "ZA", "JMD": "JM", "CRC": "CR", "DOP": "DO",
 }
+# Codes a foreign amount may carry: every currency above and the euro, never
+# the Canadian dollar (an amount in CAD is her own, or says nothing).
+FOREIGN_CODES = (set(CURRENCY_COUNTRY) | {"EUR"}) - {"CAD"}
+# Clear symbols only: "$" and "C$" are hers, "¥" is the yen.
+SYMBOLS = {"US$": "USD", "U.S.$": "USD", "€": "EUR", "£": "GBP", "¥": "JPY", "A$": "AUD", "AU$": "AUD",
+           "NZ$": "NZD", "HK$": "HKD", "S$": "SGD", "MX$": "MXN", "R$": "BRL", "₹": "INR", "₩": "KRW",
+           "฿": "THB"}
 COUNTRY_NAME = {a2: name for a2, name in COUNTRIES.values()}
 _PROVINCE_COUNTRY = {**{c: "CA" for c in PROVINCES}, **{s: "US" for s in STATES}}
 
@@ -100,7 +112,11 @@ class Place(NamedTuple):
     key: str            # to compare: "montreal", "country:US", "abroad"
     region: str         # "QC", "" if not known
     country: str        # "CA", "" if not known
-    source: str         # "plaid", "descriptor", "currency"
+    source: str         # "plaid", "descriptor", "currency", "foreign_amount"
+
+
+# Abroad, but never her home: a foreign billing currency or a foreign amount.
+ABROAD_SOURCES = frozenset({"currency", "foreign_amount"})
 
 
 def city_key(city: str) -> str:
@@ -215,6 +231,42 @@ def parse_descriptor(text: str, merchants=(), known: Callable[[str], bool] | Non
     return Place(_tidy_city(city), city_key(city), region, country, "descriptor")
 
 
+_AMT = r"\d{1,3}(?:[,. ]\d{3})*[.,]\d{2}|\d+[.,]\d{2}"       # "25.00", "18,40", "1,234.56"
+_SYM = "|".join(re.escape(k) for k in sorted(SYMBOLS, key=len, reverse=True))
+FOREIGN_AMOUNT: list[re.Pattern] = [
+    # "USD 25.00", "EUR 18,40", "USD 25.00 @ 1.3845"
+    re.compile(rf"(?<![A-Za-z])(?P<code>[A-Z]{{3}})\s?(?P<amt>{_AMT})(?![\d])"),
+    # "25.00 USD", "FOREIGN AMT 25.00 USD"
+    re.compile(rf"(?<![\d.,])(?P<amt>{_AMT})\s?(?P<code>[A-Z]{{3}})(?![A-Za-z])"),
+    # "€18.40", "US$25.00", "£7"
+    re.compile(rf"(?<![A-Za-z])(?P<sym>{_SYM})\s?(?P<amt>{_AMT}|\d+)(?![\d])"),
+    # "18,40 €"
+    re.compile(rf"(?<![\d.,])(?P<amt>{_AMT}|\d+)\s?(?P<sym>[€£¥₹₩฿])"),
+]
+
+
+def foreign_amount(text: str, home_currency: str = "") -> tuple[str, str] | None:
+    """("USD", "25.00") for a foreign amount written in the text, or None.
+    Never CAD, never her home currency, never an amount of zero."""
+    home = (home_currency or "").upper()
+    for pat in FOREIGN_AMOUNT:
+        for m in pat.finditer(text or ""):
+            code = m.groupdict().get("code") or SYMBOLS.get(m.groupdict().get("sym") or "", "")
+            if code not in FOREIGN_CODES or code == home:
+                continue
+            if not any(c in "123456789" for c in m.group("amt")):
+                continue
+            return code, m.group("amt")
+    return None
+
+
+def _abroad(cur: str, source: str) -> Place:
+    a2 = CURRENCY_COUNTRY.get(cur, "")
+    if a2:
+        return Place(COUNTRY_NAME.get(a2, a2), f"country:{a2}", "", a2, source)
+    return Place("Abroad", "abroad", "", "", source)
+
+
 def _texts(t) -> list[str]:
     raw = t.raw or {}
     return [x for x in (raw.get("original_description"), raw.get("plaid_name"), t.description) if x]
@@ -228,7 +280,8 @@ def _merchants(t) -> list[str]:
 
 def place_of(t, home_currency: str = "", known: Callable[[str], bool] | None = None) -> Place | None:
     """Where this row was spent, or None (trips@4): Plaid's location, then
-    the descriptor, then a foreign billing currency."""
+    the descriptor, then a foreign billing currency, then a foreign amount
+    written in the text."""
     raw = t.raw or {}
     city = " ".join(str(raw.get("city") or "").split())
     if city:
@@ -242,8 +295,9 @@ def place_of(t, home_currency: str = "", known: Callable[[str], bool] | None = N
             return p
     cur = (t.currency or raw.get("iso_currency_code") or raw.get("currency") or "").strip().upper()
     if home_currency and cur and cur != home_currency.upper():
-        a2 = CURRENCY_COUNTRY.get(cur, "")
-        if a2:
-            return Place(COUNTRY_NAME.get(a2, a2), f"country:{a2}", "", a2, "currency")
-        return Place("Abroad", "abroad", "", "", "currency")
+        return _abroad(cur, "currency")
+    for text in _texts(t):
+        got = foreign_amount(text, home_currency or cur)
+        if got:
+            return _abroad(got[0], "foreign_amount")
     return None

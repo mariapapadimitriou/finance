@@ -52,11 +52,14 @@ struct ProfileSummary: Decodable {
     var recurring: Int? = nil
     /// AU-01: the owner sees Profile › AI usage; everyone else, nothing.
     var aiUsage: Bool? = nil
+    /// Trip check (2026-11-29): the owner's "Why no trip?"; everyone else, nothing.
+    var tripCheck: Bool? = nil
 
     enum CodingKeys: String, CodingKey {
         case accounts, rules, recurring
         case needsYou = "needs_you"
         case aiUsage = "ai_usage"
+        case tripCheck = "trip_check"
     }
 }
 
