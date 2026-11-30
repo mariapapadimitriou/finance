@@ -332,7 +332,7 @@ struct CFFoldedBar: View {
             CFBarButton(symbol: "plus", label: "Add a transaction", dot: false, action: add)
         }
         // The title on the large title's edge (gutter + 4); + stops 4 short
-        // of the circle's 44 pt target, a 10 pt gap between the discs.
+        // of the circle's 44 pt target, a 12 pt gap between the 36 pt discs.
         .padding(.leading, Pearl.gutter + 4).padding(.trailing, ProfileSlot.clearance + 4)
         .frame(height: CFScrollTracker.barHeight)
         .background(CFGlassStrip(strong: true).ignoresSafeArea(edges: .top))
@@ -358,7 +358,8 @@ struct CFFoldedBar: View {
     }
 }
 
-/// The bar's 40 pt glass buttons (cf.css `.cbar .glassbtn`), 44 to tap.
+/// The bar's glass buttons (cf.css `.cbar .glassbtn`), beside the profile
+/// circle: drawn 36 like its disc (owner 2026-11-29; they were 40), 44 to tap.
 private struct CFBarButton: View {
     let symbol: String
     let label: String
@@ -367,16 +368,16 @@ private struct CFBarButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 16, weight: .semibold))
+            Image(systemName: symbol).font(.system(size: CFGlassSize.besideCircleGlyph, weight: .semibold))
                 .foregroundColor(Pearl.ink)
-                .frame(width: 40, height: 40)
+                .frame(width: CFGlassSize.besideCircle, height: CFGlassSize.besideCircle)
                 .background(CFGlassDisc())
                 .overlay(alignment: .topTrailing) {
                     // The filter dot: ink, never red.
                     if dot {
                         Circle().fill(Pearl.ink).frame(width: 8, height: 8)
                             .overlay(Circle().strokeBorder(APlus.circleDisc, lineWidth: 2).padding(-2))
-                            .offset(x: -4, y: 4).accessibilityHidden(true)
+                            .offset(x: -3, y: 3).accessibilityHidden(true)
                     }
                 }
                 .frame(width: 44, height: 44).contentShape(Rectangle())

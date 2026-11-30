@@ -127,8 +127,19 @@ class TestHeadersLevelWithIt(unittest.TestCase):
         self.assertLess(title, spacer)
         self.assertLess(spacer, filters)
         self.assertLess(filters, plus)
-        # 44 pt targets kept.
+        # 44 pt targets kept; the discs drawn at the circle's 36 (owner 2026-11-29).
         self.assertIn(".frame(width: 44, height: 44)", scroll)
+        button = scroll[scroll.index("private struct CFBarButton"):]
+        self.assertIn(".frame(width: CFGlassSize.besideCircle, height: CFGlassSize.besideCircle)", button)
+        self.assertIn(".font(.system(size: CFGlassSize.besideCircleGlyph", button)
+        self.assertNotIn(".frame(width: 40, height: 40)", button)
+        kit = code(read("Views", "Transactions", "CashFlowKit.swift"))
+        self.assertIn("static let besideCircle: CGFloat = 36", kit)
+        self.assertIn("static let standard: CGFloat = 44", kit)
+        # Never under 44 to tap, whatever the drawn size.
+        self.assertIn(".frame(width: max(size, 44), height: max(size, 44))", kit)
+        circle = code(read("Views", "Components", "ProfileCircle.swift"))
+        self.assertIn("var size: CGFloat = 36", circle)
         # Fits a 375 pt iPhone: title + gaps + two 44 pt buttons + the circle.
         widest_title = 17 * 0.6 * len("Cash flow")  # Figtree 17 semibold, generous
         used = (16 + 4) + widest_title + 8 + 44 + 8 + 44 + (44 + 12 + 4)
@@ -147,8 +158,10 @@ class TestHeadersLevelWithIt(unittest.TestCase):
         self.assertIn(".frame(minHeight: ProfileSlot.size)", top)
         # + for a new chat at the top left, mirroring the circle (12 in, less
         # the 1 pt heading), Cash flow's add button; the right kept clear.
-        self.assertIn('CFGlassButton(label: "New chat", action: newChat)', top)
-        self.assertIn('Image(systemName: "plus")', top)
+        # Owner 2026-11-29: the + is drawn at the circle's 36 (44 to tap),
+        # with the smaller glyph, so it doesn't look bigger than the circle.
+        self.assertIn('CFGlassButton(label: "New chat", size: CFGlassSize.besideCircle, action: newChat)', top)
+        self.assertIn('Image(systemName: "plus").font(.system(size: CFGlassSize.besideCircleGlyph', top)
         self.assertLess(top.index('CFGlassButton(label: "New chat"'), top.index("Spacer(minLength: 0)"))
         self.assertIn(".padding(.leading, ProfileSlot.trailing - 1)", top)
         self.assertIn(".padding(.trailing, ProfileSlot.clearance + 2)", top)

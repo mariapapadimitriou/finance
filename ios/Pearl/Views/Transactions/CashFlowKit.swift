@@ -28,9 +28,11 @@ struct CFIcon: View {
 // MARK: - Glass button
 
 /// `.glassbtn`: the 44 pt round button (Back, ✕, Filters): `card` over the
-/// card line and the card shadow, the icon in ink.
+/// card line and the card shadow, the icon in ink. `size` is the drawn
+/// disc; the tap target never drops under 44.
 struct CFGlassButton<Mark: View>: View {
     let label: String
+    var size: CGFloat = CFGlassSize.standard
     let action: () -> Void
     @ViewBuilder var mark: () -> Mark
 
@@ -38,13 +40,24 @@ struct CFGlassButton<Mark: View>: View {
         Button(action: action) {
             mark()
                 .foregroundColor(Pearl.ink)
-                .frame(width: 44, height: 44)
+                .frame(width: size, height: size)
                 .background(CFGlassDisc())
+                .frame(width: max(size, 44), height: max(size, 44))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
     }
+}
+
+/// Drawn sizes of the glass button. Owner 2026-11-29: in a top bar beside
+/// the profile circle the glass is drawn at the circle's own 36
+/// (`ProfileAvatar`), 44 to tap, with a 14 pt glyph; elsewhere (Back, ✕,
+/// the search row's Filters and +) it stays 44.
+enum CFGlassSize {
+    static let standard: CGFloat = 44
+    static let besideCircle: CGFloat = 36
+    static let besideCircleGlyph: CGFloat = 14
 }
 
 extension CFGlassButton where Mark == Image {
