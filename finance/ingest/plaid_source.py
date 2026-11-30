@@ -247,7 +247,10 @@ def map_plaid_transaction(item: dict, accounts: dict | None = None) -> Transacti
              # order's city is the shop's head office, not where she was.
              "channel": str(item.get("payment_channel") or ""),
              # Trips (TR-01): the city, when Plaid knows where it was.
-             "city": str(((item.get("location") or {}).get("city")) or "").strip()},
+             "city": str(((item.get("location") or {}).get("city")) or "").strip(),
+             # trips@3: the same city name in another country is away too.
+             "region": str(((item.get("location") or {}).get("region")) or "").strip(),
+             "country": str(((item.get("location") or {}).get("country")) or "").strip()},
     )
 
 

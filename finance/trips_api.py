@@ -7,7 +7,7 @@
 * DELETE /api/trips/<id>               It wasn't a trip: the trip and its tag go, the rows stay
                                         (?undo=1: Undo after Make a trip; its dates aren't skipped)
 * POST   /api/trips/<id>/restore       Undo on "Not a trip" (TR-13): the same trip back, dates unskipped
-* GET    /api/trips/asks               TR-01: likely trips Pearl asks about (two signals agree)
+* GET    /api/trips/asks               TR-01: likely trips Pearl asks about (away from home, trips@3)
 * POST   /api/trips/asks/<id>/yes      Yes: one trip, named for its place
 * POST   /api/trips/asks/<id>/skip     Skip: never asked about those dates again
 """

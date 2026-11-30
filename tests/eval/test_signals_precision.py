@@ -27,8 +27,12 @@ FLOORS = {
     "recurring.price_rise@1": 1.00,   # 1 / 1 (fixtures/price_rise.json)
     "recurring.forgotten@1": 1.00,    # 1 / 1 (fixtures/subscriptions_forgotten.json)
     # @1 asked about a trip she never went on (2026-11-28): 2 / 7 with the
-    # five fixtures/trips_*.json. @2 asks about none of them.
-    "trips@2": 1.00,                  # 2 / 2 (fixtures/past_trips.json + trips_*.json)
+    # five fixtures/trips_*.json. @2 asked about none of them, but still
+    # asked "were you away October 23–25" when she was home (2 / 4 with
+    # fixtures/trips_travel_purchase_at_home.json and
+    # trips_flight_two_months_ahead.json, whose flight it left out). @3
+    # (2026-11-29): geography only, bookings join afterwards.
+    "trips@3": 1.00,                  # 3 / 3 (fixtures/past_trips.json + trips_*.json)
     # A pattern at a shop that sells everything (fixtures/her_answers.json):
     # her Yes is what keeps it from sorting (AI detects, she confirms).
     "pattern_sort.category@1": 0.50,  # 1 / 2

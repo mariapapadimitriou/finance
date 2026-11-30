@@ -323,13 +323,24 @@ def seed_ai(db_path: str) -> None:
          "td_chq_2210", "TD Chequing ••2210", "depository")
     load([(day(2), "PAYMENT RECEIVED - THANK YOU", -500.00, {"issuer_category": "TRANSFER_IN_ACCOUNT_TRANSFER"})],
          "scotia_visa_8830", "Scotiabank Visa ••8830", "credit")
-    # Two trips months ago: places she'd never been, and a flight before.
-    for start, city, shops in ((240, "Lisbon", ["PASTELARIA BELEM", "TASCA DO CHICO", "MERCADO RIBEIRA",
-                                                "TRAM 28 KIOSK", "LX FACTORY BOOKS"]),
-                               (330, "Halifax", ["BLUENOSE DINER", "WATERFRONT LOBSTER", "SPRING GARDEN BOOKS",
-                                                 "HALIFAX SEAPORT MKT"])):
-        rows = [(day(start + 10), "SKYWAYS AIR 0142", 640.00, {"issuer_category": "TRAVEL_FLIGHTS"})]
-        rows += [(day(start - i // 2), f"{s} {i}", 18.0 + 4.25 * i, {"city": city}) for i, s in enumerate(shops)]
+    # trips@3 (2026-11-29): only geography makes a trip, so she needs a home
+    # city (Toronto, in person every week or so), and each trip is spending
+    # in person somewhere else. A recent one for Home, with its flight
+    # bought seven weeks ahead (it joins the trip), and two months ago.
+    trips_ = ((33, "Montréal", ["CAFE OLIMPICO", "MARCHE JEAN-TALON", "BAGEL ST-VIATEUR", "LIBRAIRIE DRAWN"], 50),
+              (240, "Lisbon", ["PASTELARIA BELEM", "TASCA DO CHICO", "MERCADO RIBEIRA",
+                               "TRAM 28 KIOSK", "LX FACTORY BOOKS"], 10),
+              (330, "Halifax", ["BLUENOSE DINER", "WATERFRONT LOBSTER", "SPRING GARDEN BOOKS",
+                                "HALIFAX SEAPORT MKT"], 10))
+    away_days = {n for start, *_ in trips_ for n in range(start - 6, start + 4)}
+    local = ["QUEEN ST CAFE", "DUNDAS GROCER", "KENSINGTON DELI", "HARBOURFRONT PHARMACY"]
+    load([(day(n), local[k % 4], 11.0 + (k * 7) % 19, {"city": "Toronto", "channel": "in store"})
+          for k, n in enumerate(range(400, 1, -9)) if n not in away_days],
+         "scotia_visa_8830", "Scotiabank Visa ••8830", "credit")
+    for start, city, shops, ahead in trips_:
+        rows = [(day(start + ahead), "SKYWAYS AIR 0142", 640.00, {"issuer_category": "TRAVEL_FLIGHTS"})]
+        rows += [(day(start - i // 2), f"{s} {i}", 18.0 + 4.25 * i, {"city": city, "channel": "in store"})
+                 for i, s in enumerate(shops + shops[:1])]
         load(rows, "scotia_visa_8830", "Scotiabank Visa ••8830", "credit")
     # She counts the streaming bill (I-04), so its rise is worth a look.
     merchant = next(t.merchant for t in store.all_transactions() if t.description.startswith("VIDEOSTREAM"))
