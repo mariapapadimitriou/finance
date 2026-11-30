@@ -377,11 +377,34 @@ def income_for_month(store, transactions: list[Transaction], month: str,
     return round(float(planned), 2), True
 
 
+def _came_early(transactions: list[Transaction], today: date, told: float) -> int:
+    """Cents of this month's pay that landed early, in last month's last few
+    days, so last month's Leftover (From last month) already has it.
+
+    Told income is a monthly figure that counts whether or not her pay has
+    landed, so without this a payday on the 1st paid Oct 30 counts in
+    October's Leftover and again in November's told figure. The window is
+    the same PAY_TOLERANCE_DAYS Pearl uses everywhere for pay that comes
+    early on a weekend or holiday (`_pay_days_of_month`, `_confirmed_pay`):
+    told income has no paydays of its own to read a cadence from, and a
+    payday never moves by more than that. Only what last month received
+    beyond her told figure counts as early, so pay that always lands at the
+    end of the month (October's own pay on Oct 30) stays October's."""
+    first = today.replace(day=1)
+    end = first - timedelta(days=1)
+    last = end.strftime("%Y-%m")
+    since = (first - timedelta(days=PAY_TOLERANCE_DAYS)).isoformat()
+    got = _received(transactions, last, end)
+    late_c = sum(_cents(-_mine(t)) for t in got if t.date[:10] >= since)
+    extra_c = sum(_cents(-_mine(t)) for t in got) - _cents(told)
+    return max(min(late_c, extra_c), 0)
+
+
 def income_this_month(transactions: list[Transaction], today: date,
                       entered_monthly: float = 0.0, *, told: float = 0.0,
                       overridden: bool = False, pays: list[dict] | None = None,
                       varies: bool = False, checked: bool = False,
-                      skipped: bool = False) -> dict:
+                      skipped: bool = False, carried_in: bool = False) -> dict:
     """What comes in this month: what has arrived plus what is still expected.
 
     In order (2026-10-13, THL-45): the cautious figure, when she said her
@@ -393,6 +416,8 @@ def income_this_month(transactions: list[Transaction], today: date,
     income, the average of the last three months; the monthly income from the older plan page; then, once she has
     skipped I-03 (`skipped`), the deposits of the last 30 days (H-03).
     Never less than what has already arrived. With none, `amount` is None.
+    `carried_in` says last month's Leftover comes in as From last month;
+    told income then leaves out pay that came early (`_came_early`).
     """
     month = today.strftime("%Y-%m")
     end = month_end(today)
@@ -419,7 +444,9 @@ def income_this_month(transactions: list[Transaction], today: date,
         return {**none, "amount": _dollars(amount_c), "source": "cautious",
                 "lines": lines, "cautious": careful}
     if told and told > 0:
-        amount_c = _at_least(told * part, received_c, lines, "Still expected this month")
+        early_c = _came_early(transactions, today, told) if carried_in else 0
+        amount_c = _at_least(max(told * part - _dollars(early_c), 0.0), received_c, lines,
+                             "Still expected this month")
         return {**none, "amount": _dollars(amount_c), "source": "told", "lines": lines,
                 "cautious": careful, "overridden": overridden}
     if pays:
@@ -869,7 +896,8 @@ def compute(transactions: list[Transaction], today: date, *,
                                pays=(confirm or {}).get("pays") or None,
                                varies=bool((confirm or {}).get("varies")),
                                checked=bool((confirm or {}).get("income_on")),
-                               skipped=bool((confirm or {}).get("income_skipped")))
+                               skipped=bool((confirm or {}).get("income_skipped")),
+                               carried_in=leftover is not None)
     days = history_days(transactions, today)
     estimate = ("rough" if days < LEARNING_DAYS or income["source"] == "deposits"
                 else income["source"] if income["source"] in ("cautious", "usual") else None)
