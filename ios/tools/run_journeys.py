@@ -543,6 +543,10 @@ def main() -> int:
                     seed_joint(db_path)
                     subprocess.run(["xcrun", "simctl", "uninstall", udid, "com.mariapapadimitriou.pearl"], capture_output=True)
                 elif journey == MONTH_REVIEW:
+                    # Quick sort's offer already used on the server's day, as seed() does for today.
+                    from finance import quick_sort
+                    from finance.store import Store
+                    Store(db_path).set_setting(quick_sort.SHOWN_KEY, review_day())
                     subprocess.run(["xcrun", "simctl", "uninstall", udid, "com.mariapapadimitriou.pearl"], capture_output=True)
                 if journey in OVER:
                     seed_over(db_path, journey)

@@ -251,9 +251,6 @@ struct MonthReviewView: View {
     @State private var failed = false
     @State private var answered: String?
     @State private var sheet: WorthItem?
-    @State private var route: Route?
-
-    enum Route: Hashable { case addsUp, bills }
 
     var body: some View {
         ScrollView {
@@ -276,13 +273,6 @@ struct MonthReviewView: View {
         .nacreScreen()
         .apPushedPage { dismiss() }
         .task { if page == nil { await load() } }
-        .navigationDestination(isPresented: Binding(get: { route != nil }, set: { if !$0 { route = nil } })) {
-            switch route {
-            case .addsUp: AddsUpView()
-            case .bills: IncomeBillsView()
-            case .none: EmptyView()
-            }
-        }
         .sheet(item: $sheet) { item in
             if let s = item.sheet {
                 WorthFactSheet(item: item, sheet: s,
@@ -295,7 +285,6 @@ struct MonthReviewView: View {
 
     private var actions: MonthReviewActions {
         MonthReviewActions(
-            addsUp: { route = .addsUp },
             open: { change in open(change) },
             yes: { Task { await answer(yes: true) } },
             no: { Task { await answer(yes: false) } },
@@ -314,14 +303,10 @@ struct MonthReviewView: View {
     }
 
     /// "Each row only opens where that thing lives": a category in Cash
-    /// flow, a bill in Income and bills.
+    /// flow (a bill opens Income and bills by its own link).
     private func open(_ change: MonthReviewPage.Change) {
-        guard let target = change.target else { return }
-        if target.screen == "category" {
-            openCategory(target)
-        } else {
-            route = .bills
-        }
+        guard let target = change.target, target.screen == "category" else { return }
+        openCategory(target)
     }
 
     /// MR-04b: Keep (or the item's own yes), or its second answer, answered
@@ -379,7 +364,6 @@ struct MonthReviewView: View {
 
 /// What the page's rows ask for.
 struct MonthReviewActions {
-    let addsUp: () -> Void
     let open: (MonthReviewPage.Change) -> Void
     let yes: () -> Void
     let no: () -> Void
@@ -398,7 +382,7 @@ private struct MonthReviewBody: View {
             MonthReviewHero(page: page).padding(.top, 16)
             if let carry = page.carry {
                 APSectionLabel(text: "Into \(page.nextName)").padding(.top, 24).padding(.bottom, 8)
-                MonthReviewCarryRow(carry: carry, next: page.nextName, open: actions.addsUp)
+                MonthReviewCarryRow(carry: carry, next: page.nextName)
             }
             if !page.changes.isEmpty {
                 APSectionLabel(text: "What changed").padding(.top, 24).padding(.bottom, 8)
@@ -531,7 +515,6 @@ struct ReviewMeter: View {
 private struct MonthReviewCarryRow: View {
     let carry: MonthReviewPage.Carry
     let next: String
-    let open: () -> Void
 
     var body: some View {
         let lost = carry.amount < 0
@@ -559,7 +542,7 @@ private struct MonthReviewCarryRow: View {
         .contentShape(Rectangle())
         return Group {
             if carry.opens {
-                Button(action: open) { line }.buttonStyle(.plain)
+                NavigationLink { AddsUpView() } label: { line }.buttonStyle(.plain)
                     .accessibilityHint("Opens How it adds up")
             } else {
                 line
@@ -587,7 +570,17 @@ private struct MonthReviewChangeRow: View {
     }
 
     var body: some View {
-        Button(action: open) {
+        if change.target?.screen == "category" {
+            Button(action: open) { row }.buttonStyle(.plain)
+                .accessibilityIdentifier("month-review-change-\(change.id)")
+        } else {
+            // A bill: Income and bills.
+            NavigationLink { IncomeBillsView() } label: { row }.buttonStyle(.plain)
+                .accessibilityIdentifier("month-review-change-\(change.id)")
+        }
+    }
+
+    private var row: some View {
             HStack(spacing: 12) {
                 icon
                 VStack(alignment: .leading, spacing: 2) {
@@ -602,10 +595,7 @@ private struct MonthReviewChangeRow: View {
             .padding(.horizontal, 16).padding(.vertical, 10)
             .frame(minHeight: 64)
             .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("month-review-change-\(change.id)")
+            .accessibilityElement(children: .combine)
     }
 }
 

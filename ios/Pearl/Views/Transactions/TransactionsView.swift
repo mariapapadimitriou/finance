@@ -1339,6 +1339,11 @@ struct TransactionsView: View {
             await reload()
             return
         }
+        // MR-04d (THL-311): each closed month's review, beside the list.
+        Task {
+            guard let got: MonthReviewMonths = try? await app.api.get("api/month-review/months") else { return }
+            reviews = Dictionary(got.months.map { ($0.month, $0) }, uniquingKeysWith: { a, _ in a })
+        }
         // Each from its kept answer at once, then the server's if it changed
         // (ScreenStore, perf rehaul 2026-11-19).
         let screens = app.screens
@@ -1574,12 +1579,6 @@ struct TransactionsView: View {
         if let review = await reviewReply { took(review) }
         // TEST-50: Choose a month opens with each month's result already here.
         Task { await MonthSheet.prefetch(app.api) }
-        if !inTrip {
-            Task {
-                guard let got: MonthReviewMonths = try? await app.api.get("api/month-review/months") else { return }
-                reviews = Dictionary(got.months.map { ($0.month, $0) }, uniquingKeysWith: { a, _ in a })
-            }
-        }
     }
 
     /// "6 need a look" on the card: the month's open questions (no streak).

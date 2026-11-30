@@ -29,6 +29,11 @@ final class MonthReviewUITests: XCTestCase {
             notNow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
         XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 20), "No tab bar")
+        // Whatever a stray tap opened on Home, back out of it.
+        for _ in 0..<3 where !app.buttons["profile-circle"].firstMatch.waitForExistence(timeout: 3) {
+            let back = app.buttons["Back"].firstMatch
+            if back.exists { back.tap() } else { app.tabBars.buttons["Home"].tap() }
+        }
     }
 
     private func step(_ name: String, settle: UInt32 = 1) {
@@ -59,15 +64,22 @@ final class MonthReviewUITests: XCTestCase {
         launch()
         // MR-01: the card under the Allowance.
         let open = app.buttons["month-review-open"].firstMatch
-        XCTAssertTrue(open.waitForExistence(timeout: 30), "No review card on Home")
+        let found = open.waitForExistence(timeout: 30)
+        if !found { step("no card") }
+        XCTAssertTrue(found, "No review card on Home")
         XCTAssertTrue(element("in review").exists, "No \"<Month> in review\"")
         XCTAssertTrue(element("your Allowance").exists, "No \"under your Allowance\"")
         XCTAssertFalse(element("safe to spend").exists, "Says safe to spend")
         step("home card")
-        tap(open, "See your review")
+        // XCUITest calls the card's button not hittable on Home (the card is
+        // on screen and its own taps work), so it's tapped where it is,
+        // without scrolling first.
+        open.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
 
         // MR-02: the page.
-        XCTAssertTrue(byID("month-review-figure").waitForExistence(timeout: 20), "No figure")
+        let figure = byID("month-review-figure").waitForExistence(timeout: 20)
+        if !figure { step("no figure") }
+        XCTAssertTrue(figure, "No figure")
         XCTAssertTrue(element("How your month went").exists, "No subtitle")
         XCTAssertTrue(element("Spent ").exists, "No Spent $X of $Y")
         XCTAssertTrue(byID("month-review-carry").exists, "No From last month")
