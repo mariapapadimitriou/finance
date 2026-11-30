@@ -36,8 +36,7 @@ struct HomeView: View {
     @State private var reconnecting: Home.Connection?
     /// Where a tap goes: Accounts, the list, Owed to you, a Worth a look item.
     @State private var route: HomeRoute?
-    /// H-00r's Sort now: Quick sort, straight from Home (TEST-04); a trip
-    /// item opens just its trip question.
+    /// H-00r's Sort now: Quick sort, straight from Home (TEST-04).
     @State private var quickSort: QuickSortDeck?
     /// WL-20 / WL-21 (THL-309): the Worth a look row whose fact card is open.
     @State private var worthSheet: WorthItem?
@@ -105,7 +104,7 @@ struct HomeView: View {
         }
         .fullScreenCover(item: $quickSort) { deck in
             QuickSortView(asks: deck.asks, categories: app.categories, names: deck.names,
-                          patterns: deck.patterns, trips: deck.trips, pairs: deck.pairs) {
+                          patterns: deck.patterns, pairs: deck.pairs) {
                 quickSort = nil
                 Task { await load() }
             }
@@ -257,7 +256,7 @@ struct HomeView: View {
         do {
             let prompt: QuickSortPrompt = try await app.api.get("api/quick-sort", query: ["all": "1"])
             quickSort = QuickSortDeck(asks: prompt.asks, names: prompt.review?.people ?? [],
-                                      patterns: prompt.patterns, trips: prompt.trips, pairs: prompt.pairs)
+                                      patterns: prompt.patterns, pairs: prompt.pairs)
         } catch {
             if let words = app.handle(error) { app.say(words) }
         }
@@ -325,29 +324,6 @@ struct HomeView: View {
         let _: WorthReply? = try? await app.api.post("api/worth-a-look", ["action": "seen", "id": item.id])
         guard let target = item.target, let screen = target.screen else { return }
         switch screen {
-        case "trip":
-            // TR-01: just this trip's question, as Quick sort asks it. The item
-            // carries it (2026-11-28: a tap that refetched Quick sort and found
-            // nothing did nothing on her iPhone); an older server's item is
-            // looked up in Quick sort. Gone either way: For you is read again
-            // and a toast says so, never a dead tap.
-            if let trip = item.trip {
-                quickSort = QuickSortDeck(asks: [], names: [], patterns: [], trips: [trip], pairs: [])
-                return
-            }
-            do {
-                let prompt: QuickSortPrompt = try await app.api.get("api/quick-sort", query: ["all": "1"])
-                let trips = prompt.trips.filter { $0.id == target.id || $0.key == item.id }
-                if trips.isEmpty {
-                    app.say("That question’s gone.")
-                } else {
-                    quickSort = QuickSortDeck(asks: [], names: prompt.review?.people ?? [], patterns: [], trips: trips,
-                                              pairs: [])
-                    return
-                }
-            } catch {
-                if let words = app.handle(error) { app.say(words) }
-            }
         case "category":
             // Cash flow filtered to that category (CashFlowFocus, TransactionsView.swift).
             if let name = target.name { CashFlowFocus.shared.show(category: name, month: target.month) }
@@ -372,7 +348,6 @@ struct QuickSortDeck: Identifiable {
     var asks: [Ask]
     var names: [String]
     var patterns: [PatternAsk]
-    var trips: [TripAsk]
     /// TR-30 (THL-309): one card per pair.
     var pairs: [PairAsk] = []
 }

@@ -112,8 +112,12 @@ class TestThePrompt:
         assert item["recent"] == ["Transport"]
 
     def test_at_most_ten_cards(self, client):
-        ledger(client, [unsure(f"2026-10-{d:02d}", f"Shop {d}", 5.0 + d, "Shopping") for d in range(1, 9)]
-               + [unsure("2026-09-30", f"Older {i}", 3.0 + i, "Shopping") for i in range(5)])
+        # Dates from today: fixed ones fell out of Needs a look's window
+        # (review.ASK_DAYS) on 2026-11-30, and the count then disagreed.
+        from datetime import date
+        ago = lambda n: (date.today() - timedelta(days=n)).isoformat()  # noqa: E731
+        ledger(client, [unsure(ago(20 - d), f"Shop {d}", 5.0 + d, "Shopping") for d in range(1, 9)]
+               + [unsure(ago(25), f"Older {i}", 3.0 + i, "Shopping") for i in range(5)])
         body = client.get("/api/quick-sort").get_json()
         # Every question counts; the category cards older apps use stop at ten.
         assert body["count"] == client.get("/api/review").get_json()["count"] and len(body["items"]) == 10

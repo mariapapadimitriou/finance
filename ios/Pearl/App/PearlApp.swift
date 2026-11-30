@@ -170,7 +170,7 @@ struct MainTabs: View {
     /// The server's own open count the last time api/review was read, so a
     /// write's `changed.review_count` moves the badge by the difference:
     /// the badge counts rows only (TEST-35), the server's count has the
-    /// trip and pattern cards too.
+    /// pattern and pair cards too.
     @State private var serverOpen: Int?
     /// Quick sort on return (THL-254): offered at most once a day, when
     /// something new needs a look; it walks only the new questions.
@@ -178,14 +178,12 @@ struct MainTabs: View {
     @State private var quickSortNames: [String] = []
     /// AI-18: patterns Pearl asks about once, first in Quick sort.
     @State private var quickSortPatterns: [PatternAsk] = []
-    /// TR-01: likely trips, after the patterns.
-    @State private var quickSortTrips: [TripAsk] = []
     @State private var quickSortPairs: [PairAsk] = []
     @State private var offered = false
     /// SEC-10: another device asking to sign in as her, and the ones she's seen.
     @State private var approval: Approval?
     @State private var seenApprovals: Set<Int> = []
-    /// A trip or pattern card is waiting (GET /api/chat `suggest`): the
+    /// A pattern card is waiting (GET /api/chat `suggest`): the
     /// Pearl tab's nacre dot, where the old button showed its ring. Never a number.
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var scheme
@@ -251,10 +249,10 @@ struct MainTabs: View {
         }
         // Part of this screen, not presented over it: nothing dismissed inside can close it.
         .overlay {
-            if !quickSort.isEmpty || !quickSortPatterns.isEmpty || !quickSortTrips.isEmpty || !quickSortPairs.isEmpty {
+            if !quickSort.isEmpty || !quickSortPatterns.isEmpty || !quickSortPairs.isEmpty {
                 QuickSortView(asks: quickSort, categories: app.categories, names: quickSortNames,
-                              patterns: quickSortPatterns, trips: quickSortTrips, pairs: quickSortPairs) {
-                    quickSort = []; quickSortPatterns = []; quickSortTrips = []; quickSortPairs = []
+                              patterns: quickSortPatterns, pairs: quickSortPairs) {
+                    quickSort = []; quickSortPatterns = []; quickSortPairs = []
                 }
             }
         }
@@ -307,11 +305,9 @@ struct MainTabs: View {
         // THL-254: once a day at most, only when something is new since her
         // last visit (the server's `show`), and then only the new ones.
         guard let prompt: QuickSortPrompt = try? await app.api.get("api/quick-sort"),
-              prompt.show, !(prompt.newAsks.isEmpty && prompt.newPatterns.isEmpty && prompt.newTrips.isEmpty
-                             && prompt.newPairs.isEmpty) else { return }
+              prompt.show, !(prompt.newAsks.isEmpty && prompt.newPatterns.isEmpty && prompt.newPairs.isEmpty) else { return }
         quickSortNames = prompt.review?.people ?? []
         quickSortPatterns = prompt.newPatterns
-        quickSortTrips = prompt.newTrips
         quickSortPairs = prompt.newPairs
         quickSort = prompt.newAsks
     }
@@ -321,8 +317,7 @@ struct MainTabs: View {
     private func page<Content: View>(_ which: Tab, @ViewBuilder content: () -> Content) -> some View {
         NavigationStack {
             content().toolbar(app.hidesTabBar ? .hidden : .visible, for: .tabBar)
-                .accessibilityHidden(!quickSort.isEmpty || !quickSortPatterns.isEmpty || !quickSortTrips.isEmpty
-                                     || !quickSortPairs.isEmpty)
+                .accessibilityHidden(!quickSort.isEmpty || !quickSortPatterns.isEmpty || !quickSortPairs.isEmpty)
         }
         .tabItem {
             // TEST-14: VoiceOver hears the badge's count ("6 to sort").

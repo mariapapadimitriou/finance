@@ -10,7 +10,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from finance import pattern_sort as ps, secrets_box
+from finance import secrets_box
 from finance.models import Transaction
 from test_plaid_link import KEY
 
@@ -246,65 +246,6 @@ class TestDuplicate:
         assert not [k for k in client.get("/api/quick-sort?all=1").get_json()["keys"] if k.startswith("dup:")]
         recent = duplicate(client)
         assert [i["id"] for i in items(client)] == [f"duplicate:{recent}"]
-
-
-class TestTrip:
-    @pytest.fixture
-    def trip_client(self, client):
-        """test_trips' person, today."""
-        from test_trips import away, home
-        client.clock["today"] = date.today()
-        home(client)
-        away(client, flight=False)
-        ps.switched_on(client.st)
-        return client
-
-    @staticmethod
-    def trips(c):
-        return [i for i in items(c) if i["kind"] == "trip"]
-
-    def test_an_open_trip_question(self, trip_client):
-        [ask] = trip_client.get("/api/trips/asks").get_json()["asks"]
-        assert f"trip:{ask['id']}" in trip_client.get("/api/quick-sort?all=1").get_json()["keys"]
-        [it] = self.trips(trip_client)
-        assert it["id"] == f"trip:{ask['id']}" and it["tier"] == "yes" and it["yes"] is None
-        assert it["title"].startswith("Were you in Montréal ") and it["title"].endswith("?")
-        assert it["target"]["screen"] == "trip" and it["target"]["id"] == ask["id"]
-
-    def test_every_home_trip_opens_its_card(self, trip_client):
-        """2026-11-28: a tap on Home's trip did nothing. The item carries the
-        question as Quick sort asks it, and Quick sort has it too."""
-        asked = {t["id"]: t for t in trip_client.get("/api/quick-sort?all=1").get_json()["review"]["trip_asks"]}
-        home_trips = self.trips(trip_client)
-        assert home_trips
-        for it in home_trips:
-            assert it["trip"]["id"] == it["target"]["id"] and it["trip"]["id"] in asked
-            assert it["trip"]["key"] == asked[it["trip"]["id"]]["key"]
-            assert it["trip"]["ids"] == asked[it["trip"]["id"]]["ids"]
-
-    def test_skip_from_the_card_never_comes_back(self, trip_client):
-        [it] = self.trips(trip_client)
-        assert trip_client.post(f"/api/trips/asks/{it['trip']['id']}/skip").status_code == 200
-        assert self.trips(trip_client) == []
-        trip_client.clock["today"] = date.today() + timedelta(days=1)
-        assert self.trips(trip_client) == []
-
-    def test_answered_in_quick_sort_it_goes(self, trip_client):
-        [ask] = trip_client.get("/api/trips/asks").get_json()["asks"]
-        trip_client.post(f"/api/trips/asks/{ask['id']}/skip")
-        assert self.trips(trip_client) == []
-
-    def test_off_with_pearl_sorts_for_you(self, client):
-        from test_trips import away, home
-        client.clock["today"] = date.today()
-        home(client)
-        away(client, flight=False)
-        assert self.trips(client) == []
-
-    def test_the_dates(self):
-        from finance.worth_a_look import _span
-        assert _span("2026-11-07", "2026-11-10") == "Nov 7–10"
-        assert _span("2026-10-30", "2026-11-02") == "Oct 30–Nov 2"
 
 
 class TestBillDue:

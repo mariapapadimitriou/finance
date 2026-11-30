@@ -59,13 +59,13 @@ def test_on_open_quick_sort_deals_only_whats_new():
     assert "prompt.show" in offer
     assert "quickSort = prompt.newAsks" in offer
     assert "quickSortPatterns = prompt.newPatterns" in offer
-    assert "quickSortTrips = prompt.newTrips" in offer
+    assert "quickSortPairs = prompt.newPairs" in offer          # no trip cards since 2026-11-29
     assert "guard !offered else { return }" in offer        # once per launch
     assert "case show, review, new" in QS
 
 
-def test_quick_sort_marks_its_pattern_and_trip_cards_seen():
+def test_quick_sort_marks_its_pattern_and_pair_cards_seen():
     begin = QS[QS.index("private func begin() async"):]
     begin = begin[:begin.index("\n    }\n")]
-    assert "patterns.map(\\.key) + trips.map(\\.key)" in begin
+    assert "patterns.map(\\.key) + pairs.map(\\.key)" in begin
     assert 'var key: String { "pat:" + id }' in QS

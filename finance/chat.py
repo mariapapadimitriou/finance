@@ -464,7 +464,7 @@ def plan(st, txns: list[Transaction], today: date, text: str | None = None,
 def start(st, txns: list[Transaction], today: date) -> dict:
     """What the model may name: her categories and the people she splits
     with. Nothing Pearl found: the Pearl tab only answers (PR-Chat,
-    2026-11-28); trips and patterns are asked in Quick sort and on Home."""
+    2026-11-28); patterns are asked in Quick sort and on Home."""
     from .etransfers import known_people
     from .marks import hidden_categories
     return {"categories": spend_categories(hidden_categories(st)),

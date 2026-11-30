@@ -3468,10 +3468,9 @@ def home():
         "safe_to_spend": sts,
         "data_state": state,
         # TEST-35: one number on every screen. Needs a look lists rows; the
-        # trip and pattern questions are Quick sort's own cards (G7-TripAsk),
-        # so Home's "to sort" leaves them out, as the tab badge does.
-        "review_count": max(0, review.get("count", 0) - len(review.get("trip_asks") or [])
-                            - len(review.get("pattern_asks") or [])),
+        # pattern questions are Quick sort's own cards, so Home's "to sort"
+        # leaves them out, as the tab badge does.
+        "review_count": max(0, review.get("count", 0) - len(review.get("pattern_asks") or [])),
         "pearl_sorted": review.get("pearl_sorted", 0),
         # REDESIGN-18: the streak's "sorted": her answers plus what Pearl
         # sorted itself, over the same window as the count to sort.
@@ -4020,6 +4019,5 @@ from . import older_transfers_api  # noqa: E402,F401
 from . import chat_api  # noqa: E402,F401
 from . import ask_api  # noqa: E402,F401
 from . import ai_usage_api  # noqa: E402,F401
-from . import trips_check_api  # noqa: E402,F401
 from . import your_plan_api  # noqa: E402,F401
 from . import worth_a_look  # noqa: E402,F401

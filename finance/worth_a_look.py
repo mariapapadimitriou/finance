@@ -18,7 +18,7 @@ Rules (product owner):
   everything else that qualifies today (TEST-40); Undo brings it back. Seen (she tapped it) hides it too.
 * An item drops off `DROP_DAYS` after it was first shown
   (`worth_a_look_state.first_shown`).
-* Questions Quick sort also asks (a possible duplicate, a trip) come from
+* Questions Quick sort also asks (a possible duplicate) come from
   the same open question (`review.for_store`), so answering it there takes
   the item away. Yes here, on a new subscription, is I-04's answer
   (`income_bills_api.confirm_bills`); on a price rise, the bill's amount.
@@ -66,10 +66,6 @@ LESS_BY = 20.0
 COMPARE = {"Food Delivery": "takeout", "Dining": "dining out"}
 # A price rise worth asking about: at least this much, and this share.
 RISE_MIN, RISE_SHARE = 1.0, 0.04
-# A trip ask is news here only if it ended this recently. Quick sort asks
-# about every trip in her history (finance/trips.py); after Start over that
-# can be years of them, and Home stays about now.
-from .trips import PAST_DAYS as TRIP_DAYS  # noqa: E402  (TR-20: the same line)
 
 TIERS = ("yes", "heads_up", "good")
 ACTIONS = ("seen", "not_now", "clear", "undo_clear", "yes", "undo_yes", "no", "undo_no", "got_it")
@@ -108,14 +104,6 @@ def _when(day: date, today: date) -> str:
 def _days(day: date, today: date) -> str:
     n = (day - today).days
     return "today" if n == 0 else "tomorrow" if n == 1 else f"in {n} days"
-
-
-def _span(start: str, end: str) -> str:
-    """"Nov 7–10", or "Oct 30–Nov 2" across a month."""
-    a, b = date.fromisoformat(start), date.fromisoformat(end)
-    if (a.year, a.month) == (b.year, b.month):
-        return f"{a.strftime('%b')} {a.day}–{b.day}"
-    return f"{a.strftime('%b')} {a.day}–{b.strftime('%b')} {b.day}"
 
 
 def _key(merchant: str) -> str:
@@ -339,26 +327,6 @@ def _duplicates(ctx: _Ctx, review: dict) -> list[dict]:
     return out
 
 
-def _trips(ctx: _Ctx, review: dict) -> list[dict]:
-    """Quick sort's trip question (TR-01) while it is open."""
-    out = []
-    recent = (ctx.today - timedelta(days=TRIP_DAYS)).isoformat()
-    for c in review.get("trip_asks") or []:
-        if c["end"] < recent:
-            continue
-        where = f"in {c['place']}" if c.get("place") else "away"
-        it = _item(f"trip:{c['id']}", "trip", "yes",
-                   f"Were you {where} {_span(c['start'], c['end'])}?", "trip", "rose",
-                   target={"screen": "trip", "id": c["id"], "name": c.get("name") or None},
-                   rank=-(date.fromisoformat(c["end"]).toordinal()))
-        # The question itself, as Quick sort asks it (2026-11-28): a tap
-        # opens this card at once, with no second read that could come back
-        # without it (a tap that did nothing on her iPhone).
-        it["trip"] = c
-        out.append(it)
-    return out
-
-
 def _bills_due(ctx: _Ctx) -> list[dict]:
     """A bill she confirmed comes out in the next few days."""
     end = ctx.today + timedelta(days=BILL_DAYS)
@@ -546,7 +514,6 @@ def candidates(st, today: date) -> list[dict]:
     owed = _owed(ctx)
     groups = [
         _subscriptions(ctx), _price_rises(ctx), _forgotten(ctx), _duplicates(ctx, review),
-        _trips(ctx, review),
         # Plan pace waits while Your plan is parked (no item opens it).
         _bills_due(ctx), _cards_due(ctx), _unsettled(ctx, owed), _unpaid(ctx, owed),
         _new_month(ctx), _paycheque(ctx, review), _piggy_halfway(ctx), _month_compare(ctx),

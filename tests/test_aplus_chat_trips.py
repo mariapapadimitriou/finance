@@ -74,8 +74,8 @@ class TestChatLooksLikeG7(unittest.TestCase):
             for gone in ["case trip(TripAsk)", "case pattern(PatternAsk)", "ChatAsks", "api/chat/asks",
                          "tools.trips()", "case .trips"]:
                 self.assertNotIn(gone, src)
-        # Quick sort still asks "Were you in Montréal?" with these words.
-        self.assertIn('"Were you in \\(place)?"', self.core)
+        # No trip question anywhere since 2026-11-29: only she makes trips.
+        self.assertNotIn("Were you in", self.core)
 
     def test_composer_well_with_send_arrow(self):
         self.assertIn('"arrow.up"', self.view)
@@ -133,7 +133,8 @@ class TestTrips(unittest.TestCase):
 
     def test_trips_card_for_the_calendar(self):
         self.assertIn("struct TripsCard: View", self.src)
-        self.assertIn('"No trips yet. Pearl asks when it spots one."', self.src)
+        self.assertIn('"No trips yet."', self.src)
+        self.assertIn('Text("Make a trip")', self.src)  # TR-40
         self.assertIn('Text("See all")', self.src)
         self.assertIn('Text("Trips").font(Nacre.largeTitle)', self.src)
 

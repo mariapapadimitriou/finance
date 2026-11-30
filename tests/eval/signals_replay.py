@@ -104,7 +104,6 @@ def _demo_judge(st):
     subs = {d for d, *_ in gen.SUBSCRIPTIONS}
     bills = {d for d, *_ in gen.FIXED_BILLS}
     pay = {gen.INCOME[0]}
-    travel_words = ("UNITED AIRLINES", "MARRIOTT")
     desc = {t.fingerprint: t.description for t in st.all_transactions()}
 
     def judge(d) -> bool | None:
@@ -119,8 +118,6 @@ def _demo_judge(st):
             return False                      # nothing else in the demo recurs
         if d.detector in ("income.cadence", "income_bills.pay"):
             return texts <= pay
-        if d.detector == "trips":
-            return any(w in x for x in texts for w in travel_words)
         if d.detector in ("transfers.pairs", "duplicates", "recurring_transfers",
                           "income_bills.rent"):
             return False                      # the demo has none of these

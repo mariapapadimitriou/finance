@@ -383,20 +383,6 @@ class TestUsagePage:
         assert got["highest_usd"] == 0.55 and got["you_usd"] == 0.21
         assert round(got["cost_usd"], 2) == 0.76
 
-    def test_trip_check_owner_only(self, hosted, monkeypatch):
-        """Profile › Trip check (2026-11-29): the same gate as AI usage."""
-        monkeypatch.setenv("PEARL_OWNER_EMAILS", DEMO_EMAIL)
-        owner, _ = self.sign_up(hosted, DEMO_EMAIL)
-        other, _ = self.sign_up(hosted, "friend@example.com")
-        r = other.get("/api/trips/check?start=2026-11-01&end=2026-11-07")
-        assert r.status_code == 404 and "rows" not in r.get_data(as_text=True)
-        assert other.get("/api/profile").get_json()["trip_check"] is False
-        assert owner.get("/api/profile").get_json()["trip_check"] is True
-        got = owner.get("/api/trips/check?start=2026-11-01&end=2026-11-07").get_json()
-        assert got["rows"] == [] and got["lines"] == ["No spending in these dates."]
-        monkeypatch.delenv("PEARL_OWNER_EMAILS")
-        assert owner.get("/api/trips/check").status_code == 404
-
     def test_nobody_is_the_owner_without_the_setting(self, hosted, monkeypatch):
         monkeypatch.delenv("PEARL_OWNER_EMAILS", raising=False)
         c, _ = self.sign_up(hosted, DEMO_EMAIL)
