@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from finance.account_names import add_short_names, short_name, split_name
+from finance.account_names import add_short_names, short_bank, short_name, split_name
 
 
 def acct(name, institution="", nickname="", mask=""):
@@ -66,7 +66,59 @@ def test_short_bank_and_product_for_the_grouped_row():
     assert rows[1]["short_name"] == "Scotia iTRADE Group RRSP"
 
 
+# --- any bank, tidied (THL-312) ----------------------------------------------
+
+@pytest.mark.parametrize("institution, want", [
+    ("Wealthsimple (Canada) - StarConnect Plus", "Wealthsimple"),
+    ("American Express (Canada)", "Amex"),
+    ("American Express", "Amex"),
+    ("Scotia iTRADE", "Scotia iTRADE"),
+    ("Scotiabank iTRADE", "Scotia iTRADE"),
+    ("Tangerine", "Tangerine"),
+    ("EQ Bank - Savings Plus", "EQ Bank"),
+    ("  TD   Canada Trust ", "TD"),
+    ("", ""),
+])
+def test_short_bank_tidies_any_bank(institution, want):
+    assert short_bank(institution) == want
+
+
+def test_wealthsimple_and_amex_from_plaids_long_names():
+    assert split_name("Wealthsimple Cash", "Wealthsimple (Canada) - StarConnect Plus") == ("Wealthsimple", "Cash")
+    assert short_name("Wealthsimple Cash", "Wealthsimple (Canada) - StarConnect Plus") == "Wealthsimple Cash"
+    assert short_name("American Express Cobalt® Card", "American Express (Canada)") == "Amex Cobalt"
+
+
+def test_scotia_itrade_products_drop_the_itrade_prefix():
+    assert split_name("iTRADE-Cash", "Scotia iTRADE") == ("Scotia iTRADE", "Cash")
+    assert split_name("iTRADE TFSA", "Scotiabank iTRADE") == ("Scotia iTRADE", "TFSA")
+    assert short_name("iTRADE-Cash", "Scotia iTRADE") == "Scotia iTRADE Cash"
+
+
+def test_a_bank_word_is_kept_when_nothing_else_is_left():
+    assert split_name("iTRADE", "Scotia iTRADE") == ("Scotia iTRADE", "iTRADE")
+    # Generic words ("Bank") are never stripped from a product.
+    assert split_name("Bank Account Plus", "EQ Bank") == ("EQ Bank", "Bank Plus")
+
+
 # --- duplicates -------------------------------------------------------------
+
+def test_wealthsimple_cash_accounts_get_their_digits():
+    rows = add_short_names([acct("Wealthsimple Cash", "Wealthsimple (Canada) - StarConnect Plus", mask="4471"),
+                            acct("Wealthsimple Cash", "Wealthsimple (Canada) - StarConnect Plus", mask="8820"),
+                            acct("Wealthsimple Credit Card", "Wealthsimple (Canada) - StarConnect Plus", mask="1111")])
+    assert [r["short_product"] for r in rows] == ["Cash ••4471", "Cash ••8820", "Credit card"]
+    assert {r["short_bank"] for r in rows} == {"Wealthsimple"}
+
+
+def test_the_same_name_at_two_banks_gets_no_digits():
+    rows = add_short_names([acct("Visa", "", mask="1"), acct("Visa", "", mask="2"),
+                            acct("Savings", "Tangerine", mask="3"), acct("Savings", "EQ Bank", mask="4")])
+    # Two without a bank read the same at the same (no) bank: digits.
+    assert [r["short_name"] for r in rows[:2]] == ["Visa ••1", "Visa ••2"]
+    # Tangerine Savings and EQ Bank Savings already differ.
+    assert [r["short_name"] for r in rows[2:]] == ["Tangerine Savings", "EQ Bank Savings"]
+
 
 def test_last4_only_when_two_would_match():
     rows = add_short_names([acct("TD Cash Back Visa Card", "TD", mask="1203"),

@@ -5,6 +5,12 @@ import SwiftUI
 //
 // AM-01 / C-01  every account and how it is, with a reconnect for a bank
 //               that needs her (THL-120, two taps: Reconnect, Continue)
+// AM-01s/AM-01t Pearl redesign › Profile › G5-AccountsSignIn (THL-312):
+//               short names on one line, the calm "<Bank> needs you to sign
+//               in" card and the row's Sign in pill; back in, "just now" and
+//               the toast "<Bank> is up to date."
+// C-04r/C-04e   G5-Reconnect (THL-312): the sign-in sheet, two taps in all
+//               (the banner, then Sign in); Try again when Plaid didn't finish
 // AM-02 / AM-03 a linked account: how it counts, saved on tap; leaving it
 //               out of the budget has no confirmation, just Undo (THL-121)
 // AM-06         a balance added by hand, and updating it
@@ -111,22 +117,60 @@ enum AccountWords {
         ["sign_in", "retrying", "disconnected"].contains(a.status ?? "")
     }
 
+    /// The bank's short name (finance/account_names.py: "Wealthsimple", never
+    /// Plaid's "Wealthsimple (Canada) - StarConnect Plus"; THL-312).
     static func bank(_ a: AccountsOverview.Account) -> String {
-        (a.institution ?? "").isEmpty ? a.name : a.institution!
+        if let s = a.shortBank, !s.isEmpty { return s }
+        return title(a)
     }
 
-    /// G5-Accounts-r (AM-01): one list, so the bank leads each row's
-    /// sub-line: "TD · ••2210", "TD · ••4417 · owing". Where a pill says
-    /// more ("RBC · Joint · 50%"), the bank and the pill; a balance added by
-    /// hand keeps its date, so a stale one still shows.
-    static func listLine(_ a: AccountsOverview.Account) -> String {
-        let bank = (a.institution ?? "").trimmingCharacters(in: .whitespaces)
-        // TEST-43: a statement account is "manual" too, not only one added by
-        // hand, and keeps its digits beside the Manual pill.
-        let detail = (listPill(a) == nil || a.isHand || a.status == "manual") ? line(a) : ""
-        let parts = [bank, detail].filter { !$0.isEmpty }
-        let joined = parts.joined(separator: " \u{00B7} ")
-        return listPill(a) != nil && !joined.isEmpty ? joined + " \u{00B7}" : joined
+    /// AM-01s (G5-AccountsSignIn): the row's title is the short name, without
+    /// the "••last4" the server adds to tell two apart, since the line under
+    /// it always has the digits.
+    static func title(_ a: AccountsOverview.Account) -> String {
+        let name = (a.shortName ?? "").isEmpty ? a.name : a.shortName!
+        if let mask = a.mask, !mask.isEmpty, name.hasSuffix(" \u{2022}\u{2022}\(mask)") {
+            return String(name.dropLast(mask.count + 3))
+        }
+        return name
+    }
+
+    /// "Wealthsimple Cash ••7310": the sign-in sheet's card (C-04r).
+    static func titleWithDigits(_ a: AccountsOverview.Account) -> String {
+        (a.mask ?? "").isEmpty ? title(a) : "\(title(a)) \u{2022}\u{2022}\(a.mask!)"
+    }
+
+    /// AM-01s / AM-01t (G5-AccountsSignIn; THL-312): one line under the
+    /// name, "••4418 · owing", "Tangerine · ••5521" (the bank only when the
+    /// name doesn't start with it), and one state: "just now" once she has
+    /// signed back in, otherwise the small pill ("Sign in", "Joint · 50%").
+    static func listSub(_ a: AccountsOverview.Account, justNow: Bool = false) -> (text: String, pill: StatusPill?) {
+        let bank = bank(a)
+        let named = title(a).lowercased().hasPrefix(bank.lowercased())
+        let mask = (a.mask ?? "").isEmpty ? nil : "\u{2022}\u{2022}\(a.mask!)"
+        var parts = [named || a.isHand ? nil : bank]
+        if justNow {
+            parts += [mask, "just now"]
+            return (parts.compactMap { $0 }.joined(separator: " \u{00B7} "), nil)
+        }
+        let pill: StatusPill?
+        switch a.status {
+        case "sign_in":
+            pill = StatusPill(text: "Sign in", tone: .ask, small: true)
+            parts.append(mask)
+        case "manual":
+            // TEST-43: a statement account is "manual" too, and keeps its
+            // digits (and a stale date) beside the Manual pill.
+            pill = StatusPill(text: "Manual", tone: .neutral, small: true)
+            parts.append(line(a))
+        default:
+            let p = listPill(a)
+            pill = p.map { StatusPill(text: $0.text, tone: $0.tone, small: true) }
+            parts.append(mask)
+            if pill == nil && a.owing == true { parts.append("owing") }
+        }
+        let text = parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
+        return (pill != nil && !text.isEmpty ? text + " \u{00B7}" : text, pill)
     }
 }
 
@@ -207,6 +251,10 @@ struct AccountsView: View {
     @State private var busy = false
     @State private var toast: String?
     @State private var error: String?
+    /// AM-01t: the banks she has just signed back in to; their rows read
+    /// "just now" while she's on the page.
+    @State private var signedIn: Set<String> = []
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     enum AddChoice { case link, hand }
 
@@ -240,11 +288,19 @@ struct AccountsView: View {
                 .presentationDragIndicator(.visible)
         }
         .sheet(item: $reconnecting) { a in
-            ReconnectSheet(account: a) { ok in
+            // C-04r: every account that shares the sign-in is on the card.
+            ReconnectSheet(account: a, sharing: sharing(a)) { ok in
                 reconnecting = nil
                 if ok { Task { await afterReconnect(a) } }
             }
         }
+    }
+
+    /// The accounts one sign-in fixes: every one at the same connection.
+    private func sharing(_ a: AccountsOverview.Account) -> [AccountsOverview.Account] {
+        guard let item = a.itemId, !item.isEmpty else { return [a] }
+        let same = linked.filter { $0.itemId == item }
+        return same.isEmpty ? [a] : same
     }
 
     @ViewBuilder private var content: some View {
@@ -272,9 +328,13 @@ struct AccountsView: View {
                 }
             }
         } else {
-            if let first = linked.first(where: { $0.needsReconnect }) {
+            // AM-01t: a bank she has just signed back in to stops asking
+            // before the reload lands.
+            if let first = linked.first(where: { $0.needsReconnect && !signedIn.contains($0.itemId ?? "\u{0}") }) {
+                // AM-01s: the whole banner is the way in (tap 1 of 2).
                 ConnectionBanner(account: first) { reconnecting = first }
                     .padding(.top, 8)
+                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
             }
             // G5-Accounts-r (AM-01): one list, each bank in its rows' sub-line,
             // grouped by bank in the server's order; balances added by hand last.
@@ -332,11 +392,13 @@ struct AccountsView: View {
         withAnimation { toast = notice }
     }
 
-    /// G5-Accounts-r: face, name over "TD · ••2210" (and its pill), the
-    /// balance on the right edge; a disconnected account's balance is muted.
+    /// AM-01s (G5-AccountsSignIn): face, the short name over one line
+    /// ("••4418 · owing", "••7310 · Sign in"), the balance on the right edge;
+    /// a disconnected account's balance is muted.
     private func row(_ a: AccountsOverview.Account) -> some View {
-        ProfileRow(initials: AccountWords.bank(a), title: a.name, sub: AccountWords.listLine(a),
-                   pill: AccountWords.listPill(a)) {
+        let sub = AccountWords.listSub(a, justNow: signedIn.contains(a.itemId ?? "\u{0}"))
+        return AccountListRow(bank: AccountWords.bank(a), title: AccountWords.title(a),
+                              sub: sub.text, pill: sub.pill) {
             if let b = a.balance {
                 Text(Format.amount(abs(b))).font(Nacre.headline)
                     .foregroundColor(a.status == "disconnected" ? Pearl.muted : Pearl.ink)
@@ -363,9 +425,10 @@ struct AccountsView: View {
         defer { busy = false }
         do {
             if case .linked(let l) = try await plaid.open(api: app.api) {
-                let _: LinkedItem = try await app.api.post("api/plaid/exchange",
-                                                           ["public_token": l.publicToken, "institution": l.institution])
-                withAnimation { toast = "\(l.institution) is linked." }
+                let item: LinkedItem = try await app.api.post("api/plaid/exchange",
+                                                              ["public_token": l.publicToken, "institution": l.institution])
+                // THL-312: the bank's short name, never Plaid's.
+                withAnimation { toast = "\((item.shortBank ?? "").isEmpty ? "Your bank" : item.shortBank!) is linked." }
                 app.changed()
                 await load()
             }
@@ -374,9 +437,57 @@ struct AccountsView: View {
         }
     }
 
+    /// AM-01t: the banner and the pill go, the bank's rows read "just now",
+    /// and the toast says "Wealthsimple is up to date." with a success haptic.
     private func afterReconnect(_ a: AccountsOverview.Account) async {
-        withAnimation { toast = "\(a.name) is up to date." }
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        let motion: Animation = reduceMotion ? .easeInOut(duration: 0.15) : .easeOut(duration: 0.25)
+        withAnimation(motion) {
+            if let item = a.itemId, !item.isEmpty { signedIn.insert(item) }
+        }
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(response: 0.3, dampingFraction: 0.85)) {
+            toast = "\(AccountWords.bank(a)) is up to date."
+        }
         app.changed()
+        await load()
+    }
+}
+
+/// AM-01s's row (G5-AccountsSignIn `.row`): the 40 pt face, the name and its
+/// line each on one line (they cut short rather than wrap), the amount on
+/// the right edge, the chevron. 64 high, 16 at the sides, 12 between.
+struct AccountListRow<Trailing: View>: View {
+    let bank: String
+    let title: String
+    let sub: String
+    var pill: StatusPill? = nil
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        HStack(spacing: 12) {
+            RowAvatar(name: bank)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(Nacre.body).foregroundColor(Pearl.ink)
+                    .lineLimit(1).truncationMode(.tail)
+                if !sub.isEmpty || pill != nil {
+                    HStack(spacing: 6) {
+                        if !sub.isEmpty {
+                            Text(sub).font(Nacre.subheadline).foregroundColor(Pearl.muted)
+                                .lineLimit(1).truncationMode(.tail)
+                        }
+                        if let pill = pill { pill }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            trailing()
+            APChevron()
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .frame(minHeight: 64)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -406,20 +517,38 @@ struct AddAccountSheet: View {
     }
 }
 
-/// C-01's banner for a bank that needs her, with Reconnect at its end.
+/// AM-01s (G5-AccountsSignIn; THL-120, THL-312): a bank to sign in to is a
+/// calm card, not a warning: the refresh icon on the action wash, "<Bank>
+/// needs you to sign in" and the chevron; the whole card is the button.
+/// A disconnected bank keeps C-01's champagne banner.
 struct ConnectionBanner: View {
     let account: AccountsOverview.Account
     let reconnect: () -> Void
 
     var body: some View {
-        APBanner(text: text, action: "Reconnect", act: reconnect)
+        if account.status == "disconnected" {
+            APBanner(text: "\(AccountWords.bank(account)) is disconnected.", action: "Reconnect", act: reconnect)
+                .accessibilityIdentifier("accounts-reconnect")
+        } else {
+            Button(action: reconnect) {
+                HStack(spacing: 12) {
+                    IconBubble(symbol: "arrow.clockwise")
+                    Text("\(AccountWords.bank(account)) needs you to sign in")
+                        .font(Nacre.subheadline).foregroundColor(Pearl.ink)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    APChevron()
+                }
+                .padding(.horizontal, 16).padding(.vertical, 12)
+                .frame(minHeight: 52)
+                .background(APCardSurface(radius: 16))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(AccountWords.bank(account)) needs you to sign in")
+            .accessibilityHint("Sign in")
             .accessibilityIdentifier("accounts-reconnect")
-    }
-
-    private var text: String {
-        account.status == "disconnected"
-            ? "\(account.name) is disconnected."
-            : "\(account.name) needs you to sign in again."
+        }
     }
 }
 
@@ -430,47 +559,145 @@ extension String {
 
 // MARK: - C-04 Reconnect: tap 2 of 2
 
-/// "Sign in to TD again": why, which account, and Continue to the bank.
+/// C-04r / C-04e (G5-Reconnect; THL-120, THL-312): no title in the bar,
+/// just the ✕; the bank's ringed face, "Sign in to Wealthsimple", "Banks ask
+/// now and then. Nothing's wrong.", a card with every account the one
+/// sign-in fixes and when each last updated, one Sign in, and "Read-only,
+/// through Plaid". No Not now: the ✕ and a swipe down close it. If Plaid
+/// doesn't finish, a calm grey notice and the button reads Try again; red
+/// is kept for real errors. Never Plaid's own name for the bank. Home's
+/// sign-in uses this same sheet.
 @MainActor
 struct ReconnectSheet: View {
     @EnvironmentObject private var app: AppModel
     @StateObject private var plaid = PlaidLinker()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let bank: String
-    let label: String
     let itemId: String?
+    /// For Home, which knows the bank but not its accounts: when it was
+    /// last updated, until the accounts load.
     let updatedAt: String?
     let finished: (Bool) -> Void
+    @State private var accounts: [AccountsOverview.Account]
 
-    init(account: AccountsOverview.Account, finished: @escaping (Bool) -> Void) {
-        self.init(bank: AccountWords.bank(account), label: account.label, itemId: account.itemId,
-                  updatedAt: account.updatedAt, finished: finished)
+    /// From Accounts: the account tapped and every one sharing its sign-in.
+    init(account: AccountsOverview.Account, sharing: [AccountsOverview.Account] = [],
+         finished: @escaping (Bool) -> Void) {
+        self.bank = AccountWords.bank(account)
+        self.itemId = account.itemId
+        self.updatedAt = account.updatedAt
+        self.finished = finished
+        _accounts = State(initialValue: sharing.isEmpty ? [account] : sharing)
     }
 
-    init(bank: String, label: String, itemId: String?, updatedAt: String?, finished: @escaping (Bool) -> Void) {
+    /// From Home (H-01): the bank's short name and its connection; the
+    /// accounts are read when the sheet opens.
+    init(bank: String, itemId: String?, updatedAt: String?, finished: @escaping (Bool) -> Void) {
         self.bank = bank
-        self.label = label
         self.itemId = itemId
         self.updatedAt = updatedAt
         self.finished = finished
+        _accounts = State(initialValue: [])
     }
+
     @State private var busy = false
+    /// C-04e: Plaid didn't finish; a routine retry, not an error.
+    @State private var notFinished = false
     @State private var error: String?
 
     var body: some View {
         PearlSheet {
-            APSheetTitle(title: "Sign in to \(bank) again") { finished(false) }
-            APWho(face: bank, name: label, line: updatedAt.map { "Last updated \(AccountWords.when($0))" })
-            Text("Banks ask for this every so often. Nothing is wrong with your account.")
-                .font(Nacre.body).foregroundColor(Pearl.ink)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 0) {
+                HStack {
+                    Spacer()
+                    PearlCloseButton { finished(false) }
+                }
+                .frame(minHeight: 44)
+                // `.hero` 18 up into the bar's height, centred.
+                VStack(spacing: 0) {
+                    APRingFace(name: bank, size: 56)
+                    Text("Sign in to \(bank)").font(Nacre.title2).foregroundColor(Pearl.ink)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 12)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Banks ask now and then. Nothing\u{2019}s wrong.")
+                        .font(Nacre.subheadline).foregroundColor(Pearl.muted)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 4)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, -18)
+            }
+            APCard {
+                if accounts.isEmpty {
+                    accountRow(title: bank, updated: updatedAt)
+                } else {
+                    ForEach(Array(accounts.enumerated()), id: \.element.id) { i, a in
+                        if i > 0 { APSeparator(afterFace: false) }
+                        accountRow(title: AccountWords.titleWithDigits(a), updated: a.updatedAt)
+                    }
+                }
+            }
+            .padding(.top, 4)
+            if notFinished {
+                HStack(spacing: 12) {
+                    IconBubble(symbol: "arrow.clockwise")
+                    Text("That didn\u{2019}t go through. Try again in a minute.")
+                        .font(Nacre.subheadline).foregroundColor(Pearl.ink)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 10)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(APlus.chip))
+                .accessibilityElement(children: .combine)
+                .transition(.opacity)
+                .onAppear {
+                    UIAccessibility.post(notification: .announcement,
+                                         argument: "That didn\u{2019}t go through. Try again in a minute.")
+                }
+            }
             if let error = error { APErrorLine(text: error) }
         } footer: {
             VStack(spacing: 0) {
-                PearlSheetButtons(primary: "Continue to \(bank)", busy: busy, secondary: "Not now",
-                                  onPrimary: { Task { await go() } }, onSecondary: { finished(false) })
-                ProfileNote("Read-only, through Plaid", centred: true).padding(.bottom, 8)
+                PearlSheetButtons(primary: notFinished ? "Try again" : "Sign in", busy: busy,
+                                  onPrimary: { Task { await go() } })
+                HStack(spacing: 4) {
+                    Image(systemName: "lock").font(.system(size: 11, weight: .semibold))
+                        .accessibilityHidden(true)
+                    Text("Read-only, through Plaid")
+                }
+                .font(Nacre.footnote).foregroundColor(Pearl.muted)
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 14)
             }
         }
+        .task { await loadAccounts() }
+    }
+
+    /// `.row.noface`, 56 high: "Wealthsimple Cash ••7310" over "Last updated Nov 26".
+    private func accountRow(title: String, updated: String?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(Nacre.body).foregroundColor(Pearl.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            if let updated = updated {
+                Text("Last updated \(AccountWords.when(updated))")
+                    .font(Nacre.subheadline).foregroundColor(Pearl.muted)
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Every account one sign-in fixes (Home only knows the connection, an
+    /// account's page only the account): read from the overview.
+    private func loadAccounts() async {
+        guard let item = itemId, !item.isEmpty,
+              let overview: AccountsOverview = try? await app.api.get("api/accounts/overview") else { return }
+        let same = overview.linked.filter { $0.itemId == item }
+        if !same.isEmpty { accounts = same }
     }
 
     private func go() async {
@@ -479,6 +706,7 @@ struct ReconnectSheet: View {
             return
         }
         busy = true
+        error = nil
         defer { busy = false }
         do {
             switch try await plaid.open(api: app.api, itemId: item) {
@@ -487,8 +715,10 @@ struct ReconnectSheet: View {
                 finished(true)
             case .cancelled:
                 break
-            case .failed(let bank), .notSupported(let bank):
-                error = "\(bank) didn’t finish signing in. Try again in a minute."
+            case .failed, .notSupported:
+                // C-04e: calm, and never Plaid's name for the bank.
+                UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                withAnimation(.easeInOut(duration: reduceMotion ? 0.15 : 0.2)) { notFinished = true }
             }
         } catch {
             self.error = app.handle(error)
@@ -723,7 +953,8 @@ struct AccountDetailView: View {
             ReconnectSheet(account: account) { ok in
                 reconnecting = false
                 if ok {
-                    withAnimation { toast = ("\(account.name) is up to date again.", nil) }
+                    // AM-01t's words (THL-312): the bank, short.
+                    withAnimation { toast = ("\(AccountWords.bank(account)) is up to date.", nil) }
                     app.changed()
                 }
             }

@@ -2791,6 +2791,9 @@ def plaid_exchange():
             store(), public_token, (body.get("institution") or "").strip())
     except Exception as exc:                          # noqa: BLE001
         return jsonify({"error": plaid_link.explain(exc)}), 502
+    # THL-312: the toast says the bank's short name, not Plaid's long one.
+    from .account_names import short_bank
+    item = {**item, "short_bank": short_bank(item.get("institution") or "")}
 
     # Pull straight away so the card isn't linked-but-empty.
     try:

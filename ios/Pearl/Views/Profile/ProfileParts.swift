@@ -232,7 +232,9 @@ extension ProfileRow where Trailing == EmptyView {
 /// A+ `.pill`: 28 high, 12 at the sides, 13 pt. `warn` (needs you), `ok`
 /// (up to date), `joint`, `anchor`, or plain on `chip`.
 struct StatusPill: View {
-    enum Tone { case positive, attention, info, neutral, joint, needsALook, anchor }
+    /// `ask` (G5-AccountsSignIn `.pill.ask`): "Sign in", calm in Pearl's own
+    /// rose on the action wash, not the attention colour (THL-312).
+    enum Tone { case positive, attention, info, neutral, joint, needsALook, anchor, ask }
 
     let text: String
     var tone: Tone = .positive
@@ -240,7 +242,8 @@ struct StatusPill: View {
 
     var body: some View {
         Text(text).lineLimit(1)
-            .font(small ? .custom("Figtree-Regular", size: 12, relativeTo: .caption)
+            .font(small ? .custom(tone == .ask || tone == .joint ? "Figtree-Medium" : "Figtree-Regular",
+                                  size: 12, relativeTo: .caption)
                   : (strong ? Nacre.label : Nacre.footnote))
             .foregroundColor(foreground)
             .padding(.horizontal, small ? 8 : 12).frame(height: small ? 22 : 28)
@@ -260,6 +263,7 @@ struct StatusPill: View {
         case .positive: return Pearl.moneyIn
         case .attention, .needsALook: return Pearl.caution
         case .anchor: return Nacre.teal
+        case .ask: return Pearl.link
         case .info, .joint, .neutral: return Pearl.ink
         }
     }
@@ -269,6 +273,7 @@ struct StatusPill: View {
         case .positive: return ProfileTone.goodWash
         case .attention, .needsALook: return Pearl.cautionBackground
         case .anchor: return ProfileTone.tealWash
+        case .ask: return ProfileTone.actionWash
         case .joint: return Pearl.bubble
         case .info, .neutral: return APlus.chip
         }

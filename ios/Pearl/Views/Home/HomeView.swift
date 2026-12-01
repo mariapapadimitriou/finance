@@ -94,14 +94,14 @@ struct HomeView: View {
             }
         }
         .sheet(item: $reconnecting) { c in
-            ReconnectSheet(bank: c.institution ?? "your bank", label: c.institution ?? "Your bank",
-                           itemId: c.itemId, updatedAt: c.lastSynced) { ok in
+            // THL-312 (C-04r): the same sheet as Accounts, the bank's short name.
+            ReconnectSheet(bank: c.bank, itemId: c.itemId, updatedAt: c.lastSynced) { ok in
                 reconnecting = nil
-                if ok { app.changed() }
+                if ok {
+                    app.changed()
+                    app.say("\(c.bank) is up to date.")
+                }
             }
-            .background(SheetBackground())
-            .presentationDetents([.medium])
-            .presentationDragIndicator(.visible)
         }
         .onChange(of: linkingBank) { on in if on { Task { await linkBank() } } }
         .sheet(item: $worthSheet) { item in
@@ -231,9 +231,10 @@ struct HomeView: View {
         defer { linkingBank = false }
         do {
             if case .linked(let l) = try await plaid.open(api: app.api) {
-                let _: LinkedItem = try await app.api.post("api/plaid/exchange",
-                                                           ["public_token": l.publicToken, "institution": l.institution])
-                app.say("\(l.institution) is linked.")
+                let item: LinkedItem = try await app.api.post("api/plaid/exchange",
+                                                              ["public_token": l.publicToken, "institution": l.institution])
+                // THL-312: the bank's short name, never Plaid's.
+                app.say("\((item.shortBank ?? "").isEmpty ? "Your bank" : item.shortBank!) is linked.")
                 app.changed()
                 await load()
             }
@@ -959,7 +960,8 @@ struct BankAlertCard: View {
 
     /// "TD needs you to sign in again. Nothing since Nov 9 counts yet."
     private var text: String {
-        let bank = connection.institution ?? "Your bank"
+        // THL-312: the short name, never Plaid's "… (Canada) - …".
+        let bank = connection.bank
         if connection.state == "needs_sign_in" {
             let since = connection.lastSynced.map { "Nothing since \(Format.short($0)) counts yet." }
                 ?? "Nothing new counts yet."

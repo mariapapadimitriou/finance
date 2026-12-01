@@ -253,8 +253,11 @@ def connections(items: list[dict], account_rules: dict[str, dict]) -> list[dict]
             continue
         kinds = {(r.get("account_type") or "").lower() for r in account_rules.values()
                  if r.get("item_id") == item["item_id"] and r.get("enabled")}
+        from .account_names import short_bank
         out.append({"item_id": item["item_id"],
                     "institution": item.get("institution") or "Your bank",
+                    # THL-312: what the app shows, never Plaid's long name.
+                    "short_bank": short_bank(item.get("institution") or "") or "Your bank",
                     "state": state, "last_synced": item.get("last_synced"),
                     "cards_only": kinds == {"credit"}})
     rank = {"needs_sign_in": 0, "disconnected": 1, "bank_down": 2}

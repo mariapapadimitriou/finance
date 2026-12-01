@@ -308,6 +308,18 @@ class TestPlaidApi:
         monkeypatch.setattr(plaid_link, "configured", lambda: True)
         assert client.post("/api/plaid/exchange", json={}).status_code == 400
 
+    def test_exchange_says_the_short_bank(self, client, monkeypatch):
+        # THL-312: "Wealthsimple is linked.", never Plaid's long name.
+        monkeypatch.setattr(plaid_link, "configured", lambda: True)
+        monkeypatch.setattr(plaid_link, "exchange_public_token",
+                            lambda st, tok, inst: {"item_id": "item-ws", "institution": inst})
+        monkeypatch.setattr(plaid_link, "sync_all", lambda st: {"imported": 0})
+        monkeypatch.setenv(secrets_box.KEY_ENV, KEY)
+        r = client.post("/api/plaid/exchange", json={
+            "public_token": "public-x", "institution": "Wealthsimple (Canada) - StarConnect Plus"})
+        assert r.status_code == 200, r.get_json()
+        assert r.get_json()["short_bank"] == "Wealthsimple"
+
     def test_unlinking_something_that_is_not_linked_is_a_404(self, client):
         assert client.delete("/api/plaid/items/nope").status_code == 404
 

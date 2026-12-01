@@ -749,7 +749,8 @@ struct TransactionsView: View {
         var seen = Set<String>()
         return accounts.compactMap { a in
             guard a.needsReconnect, let item = a.itemId, !item.isEmpty, seen.insert(item).inserted else { return nil }
-            return Disconnected(itemId: item, name: (a.institution ?? "").isEmpty ? a.name : a.institution!,
+            // THL-312: the bank's short name, never Plaid's.
+            return Disconnected(itemId: item, name: AccountWords.bank(a),
                                 updated: Format.lastUpdated(a.updatedAt))
         }
     }

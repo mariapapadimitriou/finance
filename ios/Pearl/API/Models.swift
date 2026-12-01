@@ -115,11 +115,14 @@ struct LinkedItem: Decodable {
     let itemId: String?
     let institution: String?
     let syncError: String?
+    /// THL-312: the bank's short name ("Wealthsimple"), for the toast.
+    var shortBank: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case institution
         case itemId = "item_id"
         case syncError = "sync_error"
+        case shortBank = "short_bank"
     }
 }
 
@@ -519,13 +522,18 @@ struct Home: Decodable {
         let state: String?
         let lastSynced: String?
         let cardsOnly: Bool?
+        /// THL-312: the bank's short name, what Home shows.
+        var shortBank: String? = nil
         var id: String { itemId ?? institution ?? "" }
+        /// "Wealthsimple", never Plaid's long name.
+        var bank: String { (shortBank ?? "").isEmpty ? "Your bank" : shortBank! }
 
         enum CodingKeys: String, CodingKey {
             case institution, state
             case itemId = "item_id"
             case lastSynced = "last_synced"
             case cardsOnly = "cards_only"
+            case shortBank = "short_bank"
         }
     }
 }
