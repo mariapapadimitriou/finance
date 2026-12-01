@@ -464,6 +464,35 @@ def review_day() -> str:
     return (date.today().replace(day=28) + timedelta(days=4)).replace(day=3).isoformat()
 
 
+# THL-312 (engBOT): short bank names. Wealthsimple under Plaid's long name
+# needs her to sign in (two Cash accounts and a TFSA share the sign-in);
+# Scotia iTRADE's three "iTRADE-" accounts are investments, so they're left
+# out of the budget. Made-up accounts, never her data.
+NAMES = "testShortBankNames"
+
+
+def seed_names(db_path: str) -> None:
+    from finance.store import Store
+    # The server's key, so the made-up tokens decrypt there.
+    os.environ["SPENDIE_SECRET_KEY"] = "ui-test-key-that-is-definitely-long-enough"
+    store = Store(db_path)
+    store.add_plaid_item("item-ws", "access-ws", "Wealthsimple (Canada) - StarConnect Plus")
+    store.set_plaid_error("item-ws", "Sign in again", "ITEM_LOGIN_REQUIRED")
+    store.add_plaid_item("item-itrade", "access-itrade", "Scotia iTRADE")
+    for aid, name, kind, item in [
+            ("ws_cash_7310", "Wealthsimple Cash ••7310", "depository", "item-ws"),
+            ("ws_cash_4471", "Wealthsimple Cash ••4471", "depository", "item-ws"),
+            ("ws_tfsa_0001", "Wealthsimple TFSA ••0001", "investment", "item-ws"),
+            ("it_cash_1111", "iTRADE-Cash ••1111", "investment", "item-itrade"),
+            ("it_tfsa_2222", "iTRADE-TFSA ••2222", "investment", "item-itrade"),
+            ("it_rrsp_3333", "iTRADE-RRSP ••3333", "investment", "item-itrade")]:
+        store.note_account(aid, name=name, item_id=item, account_type=kind)
+    # When the bank last answered: the sheet's "Last updated Nov 26".
+    seen = (date.today() - timedelta(days=4)).isoformat()
+    store.set_balance("ws_cash_7310", 1250.40, None, None, "CAD", seen)
+    store.set_balance("ws_cash_4471", 310.00, None, None, "CAD", seen)
+
+
 def simulator(runtime: str, text: str, appearance: str = "light") -> str:
     # One simulator at a time (product owner): PEARL_SIM_UDID reuses one
     # that is already booted instead of booting "Pearl journeys" as well.
@@ -538,6 +567,9 @@ def main() -> int:
                     subprocess.run(["xcrun", "simctl", "uninstall", udid, "com.mariapapadimitriou.pearl"], capture_output=True)
                 elif journey == MAKE_TRIP:
                     seed_make_trip(db_path)
+                    subprocess.run(["xcrun", "simctl", "uninstall", udid, "com.mariapapadimitriou.pearl"], capture_output=True)
+                elif journey == NAMES:
+                    seed_names(db_path)
                     subprocess.run(["xcrun", "simctl", "uninstall", udid, "com.mariapapadimitriou.pearl"], capture_output=True)
                 elif journey == JOINT:
                     seed_joint(db_path)

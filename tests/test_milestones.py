@@ -119,6 +119,14 @@ class TestConnections:
         assert [(c["institution"], c["state"], c["cards_only"]) for c in out] == [
             ("TD", "needs_sign_in", True), ("EQ Bank", "bank_down", False)]
 
+    def test_the_bank_is_its_short_name(self):
+        # THL-312: Home's banner and sign-in sheet never show Plaid's long name.
+        items = [{"item_id": "ws", "institution": "Wealthsimple (Canada) - StarConnect Plus",
+                  "last_error": "x", "error_code": "ITEM_LOGIN_REQUIRED"},
+                 {"item_id": "x", "institution": "", "last_error": "x", "error_code": "ITEM_LOGIN_REQUIRED"}]
+        out = milestones.connections(items, {})
+        assert [c["short_bank"] for c in out] == ["Wealthsimple", "Your bank"]
+
 
 class _PlaidError(Exception):
     def __init__(self, code):

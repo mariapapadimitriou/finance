@@ -8,10 +8,13 @@ import UIKit
 // 2026-11-16):
 //
 // AS-01 v2 1415:87857 / 1415:88299  Your accounts, grouped: Everyday
-//       (chequing and cards), Savings & borrowing, Not in your budget. A row
-//       is the account's kind and its short name; a tag only where it
-//       differs from the default (Joint · 50%, Anchor). Accounts left out of
-//       the budget from one bank collapse into one row that opens in place.
+//       (chequing and cards), Savings & borrowing, Not in your budget.
+//       AS-01r (Pearl redesign › Sign-in & set-up › G5-SetupShort; THL-312,
+//       product owner 2026-11-30): in each group the bank once, as a small
+//       label, then each account on one line, just the product ("Cash",
+//       "Credit card"), its tag at the end (Joint · 50%, Anchor). Not in
+//       your budget is one row per bank, "Wealthsimple · 8 accounts", with
+//       no list, no expand and no chevron.
 //       "These look right" ends the list and scrolls with it; it finishes
 //       the step, changed or not (decision 2). Part 3 of setup, and Set
 //       Pearl up again's "Check your accounts" after Start over.
@@ -80,34 +83,41 @@ enum AccountSetupWords {
         return parts.joined(separator: ", ")
     }
 
-    /// A row in Not in your budget: one account, or a bank's together.
-    enum LeftOut: Identifiable {
-        case one(AccountsOverview.Account)
-        case bank(String, [AccountsOverview.Account])
-
-        var id: String {
-            switch self {
-            case .one(let a): return a.id
-            case .bank(let bank, _): return "bank:" + bank
-            }
-        }
+    /// The bank a row sits under: the server's short bank ("Wealthsimple"),
+    /// or, with none, the account's own short name.
+    static func bank(_ a: AccountsOverview.Account) -> String {
+        (a.shortBank ?? "").isEmpty ? name(a) : a.shortBank!
     }
 
-    /// Accounts from one bank that are all left out collapse into one row
-    /// ("Scotia iTRADE · 3 accounts"); a bank with one stays a plain row.
-    static func leftOut(_ accounts: [AccountsOverview.Account]) -> [LeftOut] {
+    /// AS-01r (G5-SetupShort; THL-312): the row is just the product
+    /// ("Cash", "Credit card"), with ••last4 only where two at one bank read
+    /// the same (the server adds them).
+    static func product(_ a: AccountsOverview.Account) -> String {
+        (a.shortProduct ?? "").isEmpty ? name(a) : a.shortProduct!
+    }
+
+    /// One bank and its accounts, in the order the server lists them.
+    struct BankGroup: Identifiable {
+        let bank: String
+        let accounts: [AccountsOverview.Account]
+        var id: String { bank }
+    }
+
+    /// AS-01r: each bank once, its accounts under it.
+    static func byBank(_ accounts: [AccountsOverview.Account]) -> [BankGroup] {
         var order: [String] = []
-        var byBank: [String: [AccountsOverview.Account]] = [:]
+        var groups: [String: [AccountsOverview.Account]] = [:]
         for a in accounts {
-            let key = (a.shortBank ?? "").isEmpty ? "id:" + a.id : a.shortBank!
-            if byBank[key] == nil { order.append(key) }
-            byBank[key, default: []].append(a)
+            let key = bank(a)
+            if groups[key] == nil { order.append(key) }
+            groups[key, default: []].append(a)
         }
-        return order.map { key in
-            let group = byBank[key] ?? []
-            return group.count > 1 ? .bank(key, group) : .one(group[0])
-        }
+        return order.map { BankGroup(bank: $0, accounts: groups[$0] ?? []) }
     }
+
+    /// Not in your budget (product owner, 2026-11-30): "Wealthsimple · 8
+    /// accounts", "Tangerine · 1 account"; no names, no list, no expand.
+    static func count(_ n: Int) -> String { "\(n) account\(n == 1 ? "" : "s")" }
 }
 
 // MARK: - AS-01 Your accounts
@@ -122,8 +132,6 @@ struct AccountSetupView: View {
     /// without setup's progress, ending back where she came from.
     var onDone: (() async -> Void)? = nil
     @State private var accounts: [AccountsOverview.Account] = []
-    /// The banks whose left-out accounts are open in place.
-    @State private var open: Set<String> = []
     @State private var opened = false
     @State private var busy = false
     @State private var error: String?
@@ -161,71 +169,49 @@ struct AccountSetupView: View {
         }
     }
 
+    /// AS-01r (G5-SetupShort): the bank once, as a small label at the top of
+    /// its accounts in the card, then each account on one line.
     @ViewBuilder
     private func group(_ title: String, _ rows: [AccountsOverview.Account]) -> some View {
         if !rows.isEmpty {
             ProfileSection(title)
             APCard {
-                ForEach(Array(rows.enumerated()), id: \.element.id) { i, a in
-                    if i > 0 { APSeparator(afterFace: false) }
-                    link(a, tags: AccountSetupWords.tags(a))
-                }
-            }
-        }
-    }
-
-    /// Not in your budget: the header says so, so these rows carry no
-    /// "not counted" tag.
-    @ViewBuilder
-    private var leftOutGroup: some View {
-        let rows = AccountSetupWords.leftOut(leftOut)
-        if !rows.isEmpty {
-            ProfileSection("Not in your budget")
-            APCard {
-                ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
-                    if i > 0 { APSeparator(afterFace: false) }
-                    switch row {
-                    case .one(let a):
-                        link(a, tags: AccountSetupWords.tags(a))
-                    case .bank(let bank, let group):
-                        bankRows(bank, group)
+                ForEach(Array(AccountSetupWords.byBank(rows).enumerated()), id: \.element.id) { g, group in
+                    BankLabel(text: group.bank, first: g == 0)
+                    ForEach(Array(group.accounts.enumerated()), id: \.element.id) { i, a in
+                        if i > 0 { APSeparator(afterFace: false) }
+                        link(a)
                     }
                 }
             }
         }
     }
 
-    /// "Scotia iTRADE · 3 accounts" over their short names; a tap opens
-    /// them in place, and each opens AS-02.
+    /// Not in your budget (product owner, 2026-11-30): one row per bank,
+    /// "Wealthsimple · 8 accounts". No names, no list, no expand, no
+    /// chevron: the row does nothing here.
     @ViewBuilder
-    private func bankRows(_ bank: String, _ group: [AccountsOverview.Account]) -> some View {
-        let isOpen = open.contains(bank)
-        let names = Format.andList(group.map { $0.shortProduct ?? AccountSetupWords.name($0) })
-        Button {
-            withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.85)) {
-                if isOpen { open.remove(bank) } else { open.insert(bank) }
-            }
-        } label: {
-            AccountKindRow(symbol: AccountSetupWords.symbol(group[0]), title: "\(bank) · \(group.count) accounts",
-                           sub: names, chevronTurned: isOpen)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(bank), \(group.count) accounts, \(names), not in your budget")
-        .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
-        .accessibilityHint(isOpen ? "Hides the accounts" : "Shows the accounts")
-        if isOpen {
-            ForEach(group) { a in
-                APSeparator(afterFace: false)
-                link(a, tags: AccountSetupWords.tags(a))
+    private var leftOutGroup: some View {
+        let groups = AccountSetupWords.byBank(leftOut)
+        if !groups.isEmpty {
+            ProfileSection("Not in your budget")
+            APCard {
+                ForEach(Array(groups.enumerated()), id: \.element.id) { i, group in
+                    if i > 0 { APSeparator(afterFace: false) }
+                    AccountKindRow(symbol: AccountSetupWords.symbol(group.accounts[0]), title: group.bank,
+                                   count: AccountSetupWords.count(group.accounts.count), chevron: false)
+                        .accessibilityLabel("\(group.bank), \(AccountSetupWords.count(group.accounts.count)), not in your budget")
+                }
             }
         }
     }
 
-    private func link(_ a: AccountsOverview.Account, tags: [StatusPill]) -> some View {
+    private func link(_ a: AccountsOverview.Account) -> some View {
         NavigationLink {
             AccountSetupPage(account: a) { await load() }
         } label: {
-            AccountKindRow(symbol: AccountSetupWords.symbol(a), title: AccountSetupWords.name(a), tags: tags)
+            AccountKindRow(symbol: AccountSetupWords.symbol(a), title: AccountSetupWords.product(a),
+                           tags: AccountSetupWords.tags(a))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(AccountSetupWords.spoken(a))
@@ -261,39 +247,53 @@ struct AccountSetupView: View {
     }
 }
 
-/// AS-01 v2's row (1415:87990): the kind's icon, the short name, a line
-/// or the tags under it, and the chevron.
+/// AS-01r's bank label (G5-SetupShort `.bankhd`): 13/600 muted, 14 above,
+/// 16 in; after the first, a line above it and 4 more.
+struct BankLabel: View {
+    let text: String
+    var first = true
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !first {
+                Rectangle().fill(APlus.separator).frame(height: 0.5).padding(.top, 4)
+            }
+            Text(text)
+                .font(.custom("Figtree-SemiBold", size: 13, relativeTo: .footnote))
+                .foregroundColor(Pearl.muted)
+                .padding(.horizontal, 16).padding(.top, 14)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+}
+
+/// AS-01r's row (G5-SetupShort `.row.slim`): the kind's 32 pt icon, the
+/// product on one line, its tags at the row's end (Joint · 50%, Anchor),
+/// the chevron; 52 high. A bank left out of the budget reads "Wealthsimple
+/// · 8 accounts" with the count in muted, and no chevron.
 struct AccountKindRow: View {
     let symbol: String
     let title: String
-    var sub: String? = nil
+    var count: String? = nil
     var tags: [StatusPill] = []
-    /// A bank's row turns its chevron down while its accounts are open.
-    var chevronTurned = false
+    var chevron = true
 
     var body: some View {
-        // G5-Setup `kindrow`: the kind's 36 pt icon, the name, its tags under it.
         HStack(spacing: 12) {
-            KindAvatar(symbol: symbol)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(Nacre.body).foregroundColor(Pearl.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let sub = sub {
-                    Text(sub).font(Nacre.subheadline).foregroundColor(Pearl.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if !tags.isEmpty {
-                    HStack(spacing: 6) { ForEach(Array(tags.enumerated()), id: \.offset) { $0.element } }
-                        .padding(.top, 4)
-                }
+            KindAvatar(symbol: symbol, size: 32)
+            (Text(title).foregroundColor(Pearl.ink)
+                + Text(count.map { " \u{00B7} \($0)" } ?? "").font(Nacre.subheadline).foregroundColor(Pearl.muted))
+                .font(Nacre.body)
+                .lineLimit(1).truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            ForEach(Array(tags.enumerated()), id: \.offset) { _, t in
+                StatusPill(text: t.text, tone: t.tone, small: true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            APChevron()
-                .rotationEffect(.degrees(chevronTurned ? 90 : 0))
+            if chevron { APChevron() }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .frame(minHeight: 64)
+        .padding(.vertical, 8)
+        .frame(minHeight: 52)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }

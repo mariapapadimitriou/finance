@@ -24,9 +24,12 @@ def test_accounts_one_list_bank_in_sub_line():
     assert "ProfileSection(bank)" not in content, "no section per bank any more"
     assert 'ProfileSection("Added by you")' not in content
     assert "ForEach(Array(listed.enumerated())" in content
-    assert "sub: AccountWords.listLine(a)" in s
-    line = between(s, "static func listLine", "\n    }\n")
-    assert "a.institution" in line and '" \\u{00B7} "' in line
+    # THL-312 (AM-01s): the short bank, only when the name doesn't start
+    # with it; never Plaid's raw institution.
+    assert "AccountWords.listSub(a" in s
+    line = between(s, "static func listSub", "\n    }\n")
+    assert "a.institution" not in line and '" \\u{00B7} "' in line
+    assert "hasPrefix(bank.lowercased())" in line
 
 
 def test_accounts_keeps_banner_add_loading_and_error():

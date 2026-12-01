@@ -130,7 +130,11 @@ def test_r6_needs_a_look_card_counts_the_rows():
 
 def test_r6_statement_accounts_keep_their_digits():
     acc = read("Views", "Profile", "AccountsViews.swift")
-    assert '(listPill(a) == nil || a.isHand || a.status == "manual") ? line(a) : ""' in acc
+    # THL-312 (AM-01s): a "manual" account keeps line(a), its digits and
+    # stale date, beside the Manual pill.
+    manual = acc[acc.index("static func listSub"):]
+    manual = manual[manual.index('case "manual":'):]
+    assert "parts.append(line(a))" in manual[:400]
 
 
 def test_r6_other_guess_leads_with_yes():

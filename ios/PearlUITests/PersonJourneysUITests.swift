@@ -807,7 +807,8 @@ final class PersonJourneysUITests: XCTestCase {
         step("profile")
         tap(button("Accounts"), "Accounts")
         step("accounts")
-        tap(button("Scotiabank"), "Scotiabank account")
+        // THL-312: the row's title is the short name now, "Scotia Visa".
+        tap(button("Scotia Visa"), "Scotia Visa account")
         step("scotiabank account")
         let joint = app.switches["Joint account"].exists ? app.switches["Joint account"] : app.switches.firstMatch
         tapIf(joint, "Joint account toggle")
@@ -1292,6 +1293,49 @@ final class PersonJourneysUITests: XCTestCase {
         f.setLocalizedDateFormatFromTemplate("EEEEMMMMd")
         let cell = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", f.string(from: day))).firstMatch
         tap(cell, "day \(f.string(from: day))")
+    }
+
+    // MARK: THL-312 Short bank names
+
+    /// AM-01s, C-04r and AS-01r with Plaid's long name for Wealthsimple and
+    /// Scotia iTRADE's "iTRADE-" accounts (run_journeys.py seed_names):
+    /// the bank once and short, the calm banner, the sheet with every
+    /// account the sign-in fixes and no Not now, and left-out banks as a count.
+    func testShortBankNames() {
+        launch()
+        app.buttons["profile-circle"].firstMatch.tap()
+        tap(button("Accounts"), "Accounts")
+        let banner = app.buttons["accounts-reconnect"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 15), "No sign-in banner")
+        XCTAssertTrue(banner.label.hasPrefix("Wealthsimple needs you to sign in"), banner.label)
+        XCTAssertTrue(anyButton(containing: "Sign in").exists, "No Sign in pill on the row")
+        XCTAssertFalse(element(containing: "(Canada)").exists, "Plaid's long name shows")
+        XCTAssertFalse(element(containing: "StarConnect").exists, "Plaid's long name shows")
+        step("AM-01s accounts")
+        banner.tap()
+        XCTAssertTrue(text(containing: "Sign in to Wealthsimple").waitForExistence(timeout: 8), "No sign-in sheet")
+        XCTAssertTrue(text(containing: "Wealthsimple Cash ••7310").exists)
+        XCTAssertTrue(text(containing: "Wealthsimple Cash ••4471").exists, "Not every account sharing the sign-in")
+        XCTAssertTrue(app.buttons["sheet-primary"].label == "Sign in")
+        XCTAssertFalse(app.buttons["Not now"].exists, "Not now is gone (C-04r)")
+        step("C-04r sign in sheet")
+        app.buttons["Close"].firstMatch.tap()
+        sleep(1)
+
+        // AS-01r: the same accounts in set-up.
+        app.terminate()
+        app.launchArguments = ["-pearl.server", "http://localhost:\(ProcessInfo.processInfo.environment["PEARL_PORT"] ?? "5051")",
+                               "-pearl.appearance", appearance, "-pearl-setup", "accounts"]
+        app.launch()
+        XCTAssertTrue(app.buttons["These look right"].waitForExistence(timeout: 20), "No Your accounts")
+        XCTAssertTrue(text(containing: "Wealthsimple").exists)
+        XCTAssertTrue(element(containing: "Scotia iTRADE, 3 accounts").exists, "No iTRADE count row")
+        XCTAssertTrue(element(containing: "Wealthsimple, 1 account").exists, "No Wealthsimple count row")
+        XCTAssertFalse(element(containing: "iTRADE-").exists, "A product keeps its iTRADE- prefix")
+        XCTAssertFalse(element(containing: "(Canada)").exists, "Plaid's long name shows")
+        step("AS-01r your accounts")
+        app.swipeUp()
+        step("AS-01r your accounts end")
     }
 
     /// Home in light and dark, with the tree, to learn the screen.
