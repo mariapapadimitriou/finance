@@ -604,10 +604,39 @@ private struct HomeOrb: View {
     /// The app's Allowance (moved by every write's `changed`), else Home's own.
     private var sts: Allowance? { app.allowance ?? home.safeToSpend }
 
+    /// Moves at once; back to what it was if the server says no.
+    private var periodBinding: Binding<String?> {
+        Binding(get: { pending ?? sts?.period }, set: { new in
+            guard let new = new, new != (pending ?? sts?.period) else { return }
+            pending = new
+            Task { await setPeriod(new) }
+        })
+    }
+
+    @State private var pending: String?
+
+    private func setPeriod(_ period: String) async {
+        do {
+            let got: AllowancePeriodAnswer = try await app.api.put("api/home/allowance-period", ["period": period])
+            if let a = got.safeToSpend {
+                withAnimation(.easeInOut(duration: 0.3)) { app.allowance = a }
+            }
+            app.changed()
+        } catch {}
+        pending = nil
+    }
+
     var body: some View {
         VStack(spacing: 10) {
             if let sts = sts {
                 AllowanceGauge(allowance: sts, open: openAddsUp)
+            }
+            if sts?.period != nil {
+                // 2026-12-06: this month on its own, or carried over this year.
+                APSegmented(options: [("month", "This month"), ("year", "This year")],
+                            selection: periodBinding)
+                    .frame(maxWidth: 260)
+                    .accessibilityIdentifier("allowance-period")
             }
             if let caption = sts?.ringCaption ?? Optional(Allowance.needsIncomeLine),
                sts?.state != "over", caption != Allowance.restCaption,

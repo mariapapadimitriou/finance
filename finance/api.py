@@ -428,7 +428,9 @@ def _compute_month_results(st, txns) -> dict[str, dict]:
     while m <= seen[-1]:
         tot = txlist.totals(txlist.select(rows, month=m))
         saved = round(_invested_in(txns, m), 2)
-        left = round(tot["income"] - tot["spent"] - saved + (carry if m > start else 0.0), 2)
+        # This year (2026-12-06): the carry starts afresh each January.
+        carries_in = m > start and not m.endswith("-01")
+        left = round(tot["income"] - tot["spent"] - saved + (carry if carries_in else 0.0), 2)
         out[m] = {"income": tot["income"], "spent": tot["spent"], "saved": saved, "left": left,
                   "rows": tot["count"], "carries": m >= start}
         carry = left
@@ -460,6 +462,9 @@ def transactions_months():
     for m in months:
         row = {**{k: v for k, v in results[m].items() if k not in ("rows", "carries")},
                "month": m, "allowance": False}
+        if sts.get("period") == "month":
+            # This month (2026-12-06): each month on its own, nothing carried.
+            row["left"] = round(row["income"] - row["spent"] - row["saved"], 2)
         if m == sts.get("month") and sts.get("state") in ("ok", "over"):
             row["left"] = (-sts["over_by"] if sts["state"] == "over"
                            else sts.get("shown") if sts.get("shown") is not None else sts["amount"])
@@ -3505,10 +3510,23 @@ def _home_sts(st, txns, today, debts: dict | None = None) -> dict:
                         lambda: _compute_home_sts(st, txns, today, debts))
 
 
+ALLOWANCE_PERIODS = ("month", "year")
+
+
+def _allowance_period(st) -> str:
+    """Home's This month / This year switch (product owner, 2026-12-06).
+    "month": the Allowance is this month on its own, nothing carried in.
+    "year": last month's Leftover carries in (2026-11-28), afresh each
+    January. Kept per person in the "allowance_period" setting."""
+    got = str(st.setting("allowance_period") or "")
+    return got if got in ALLOWANCE_PERIODS else "year"
+
+
 def _compute_home_sts(st, txns, today, debts: dict | None = None) -> dict:
     from . import debts as debt_math, income_bills, safe_to_spend, savings, your_plan
     debts = debts if debts is not None else _debts(st, txns, today)
-    return safe_to_spend.compute(
+    period = _allowance_period(st)
+    return {**safe_to_spend.compute(
         txns, today,
         entered_income=st.float_setting("monthly_income", 0.0),
         told_income=st.float_setting("home_income", 0.0),
@@ -3519,13 +3537,28 @@ def _compute_home_sts(st, txns, today, debts: dict | None = None) -> dict:
         confirm=income_bills.load(st),
         # From last month (2026-11-28): last month's Leftover, as the
         # month picker has it.
-        leftover=_last_month_left(st, txns, today),
+        leftover=_last_month_left(st, txns, today) if period == "year" else None,
+        carry=period == "year",
         moved_to_savings=savings.put_away_month(st, txns, today.strftime("%Y-%m")),
         # Your plan, only once she uses it (YP-02): {} until then.
         plan=your_plan.in_use(your_plan.load(st)),
         # Her savings % from set-up (O-10s) is set aside automatically.
         saving_rate=st.float_setting("savings_rate", 0.0),
-    )
+    ), "period": period}
+
+
+@bp.put("/home/allowance-period")
+def home_allowance_period():
+    """Home's This month / This year switch: {"period": "month" | "year"}.
+    Answers with the Allowance it gives."""
+    from datetime import date as _date
+    period = (request.get_json(silent=True) or {}).get("period")
+    if period not in ALLOWANCE_PERIODS:
+        return jsonify({"error": "Choose This month or This year."}), 400
+    st = store()
+    st.set_setting("allowance_period", period)
+    txns = st.all_transactions()
+    return jsonify({"safe_to_spend": _home_sts(st, txns, _date.fromisoformat(_today_iso()))})
 
 
 def _last_month_left(st, txns, today) -> float | None:

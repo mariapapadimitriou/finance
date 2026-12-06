@@ -867,7 +867,8 @@ def compute(transactions: list[Transaction], today: date, *,
             told_rent: float = 0.0, overridden: bool = False,
             debt_bills: dict | None = None, confirm: dict | None = None,
             leftover: float | None = None, moved_to_savings: float | None = None,
-            plan: dict[str, float] | None = None, saving_rate: float = 0.0) -> dict:
+            plan: dict[str, float] | None = None, saving_rate: float = 0.0,
+            carry: bool = True) -> dict:
     """Safe to spend this month and the four rows behind it.
 
     `debt_bills` (from `debts.bills`) adds this month's debt minimums: the
@@ -888,7 +889,9 @@ def compute(transactions: list[Transaction], today: date, *,
     no plan in use nothing here changes.
     `saving_rate` is the share of her pay she chose to save in set-up
     (O-10s, `savings_rate`, 0 to 0.5): that share of the month's income is
-    set aside automatically. See `saving_row`."""
+    set aside automatically. See `saving_row`.
+    `carry` False is Home's This month (2026-12-06): no From last month row
+    at all, not even last month's refunds and late charges."""
     month = today.strftime("%Y-%m")
     left = days_left(today)
     income = income_this_month(transactions, today, entered_income,
@@ -959,7 +962,7 @@ def compute(transactions: list[Transaction], today: date, *,
     total_c = rows[0]["amount_c"] - sum(r["amount_c"] for r in rows[1:])
     # From last month (2026-11-28): last month's Leftover, carried over,
     # with the refunds and late charges inside it shown apart.
-    carried = from_last_month(transactions, today, leftover)
+    carried = from_last_month(transactions, today, leftover) if carry else None
     if carried:
         total_c += carried["amount_c"]
         rows.append({"key": "from_last_month", "amount_c": carried["amount_c"],

@@ -242,3 +242,53 @@ def test_the_demo_ledgers_allowance_isnt_inflated(tmp_path, monkeypatch):
     # of its income.
     assert carried["amount"] == oct_["left"] < oct_["income"]
     assert oct_["left"] == pytest.approx(oct_["income"] - oct_["spent"] - oct_["saved"], abs=0.011)
+
+
+# ── Home's This month / This year switch (product owner, 2026-12-06) ─────
+
+def period(w, p):
+    r = w.c.put("/api/home/allowance-period", json={"period": p})
+    assert r.status_code == 200
+    return r.get_json()["safe_to_spend"]
+
+
+def test_this_year_is_the_default_and_carries(w):
+    w.load(*pay((OCT, MONTH)), row(11000, "CAR REPAIR", f"{OCT}-15", category="Auto"))
+    home = w.home()
+    assert home["period"] == "year"
+    assert carried(w)["amount"] == -6000
+
+
+def test_this_month_carries_nothing(w):
+    w.load(*pay((OCT, MONTH)), row(11000, "CAR REPAIR", f"{OCT}-15", category="Auto"),
+           row(-40, "REFUND", f"{MONTH}-03", category="Auto"))
+    sts = period(w, "month")
+    assert sts["period"] == "month"
+    assert not any(r["key"] == "from_last_month" for r in sts["rows"])
+    home = w.home()
+    assert home["period"] == "month" and carried(w) is None
+    assert home["state"] == "ok"
+    # Past months in the picker are each month on its own.
+    oct_ = months(w)[OCT]
+    assert oct_["left"] == round(oct_["income"] - oct_["spent"] - oct_["saved"], 2)
+
+
+def test_switching_back_to_this_year_carries_again(w):
+    w.load(*pay((OCT, MONTH)), row(11000, "CAR REPAIR", f"{OCT}-15", category="Auto"))
+    period(w, "month")
+    assert period(w, "year")["state"] == "over"
+    assert carried(w)["amount"] == -6000
+
+
+def test_an_unknown_period_is_refused(w):
+    r = w.c.put("/api/home/allowance-period", json={"period": "week"})
+    assert r.status_code == 400
+
+
+def test_this_year_starts_afresh_in_january(w):
+    dec, jan = prev(11), prev(10)
+    assert dec.endswith("-12") and jan.endswith("-01")
+    w.load(*pay((dec, jan)), row(9000, "CAR REPAIR", f"{dec}-15", category="Auto"))
+    got = months(w)
+    assert got[dec]["left"] < 0
+    assert got[jan]["left"] == 5000           # December's deficit stays in last year

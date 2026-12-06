@@ -139,6 +139,9 @@ def facts(st, txns, month: str, today: date, carry: bool = True) -> dict | None:
     saved = round(float(res.get("saved") or 0.0), 2)
     own = round(came_in - spent - saved, 2)
     carried_in = round(float(res.get("left") or 0.0) - own, 2) if res else 0.0
+    if sts.get("period") == "month":
+        # Home's This month (2026-12-06): nothing carries, so no carry line.
+        carried_in = 0.0
     out = {"month": month, "first_month": first[:7] == month,
            "since": first if first[:7] == month else None,
            "came_in": came_in, "spent": spent, "saved": saved,
