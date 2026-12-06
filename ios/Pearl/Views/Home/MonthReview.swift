@@ -37,12 +37,16 @@ struct MonthReviewPage: Decodable {
     let nextName: String
     let firstMonth: Bool
     var since: String? = nil
-    let allowance: Double
+    let cameIn: Double
     let spent: Double
+    var saved: Double = 0
     let under: Bool
     let by: Double
     let share: Double
     var carry: Carry? = nil
+    /// What the month before carried in (already in Into <next>):
+    /// "Plus $10,746 over from October".
+    var carriedIn: CarriedIn? = nil
     var changes: [Change] = []
     var worth: Worth? = nil
     var line: String? = nil
@@ -51,6 +55,11 @@ struct MonthReviewPage: Decodable {
     struct Carry: Decodable {
         let amount: Double
         var opens = false
+    }
+
+    struct CarriedIn: Decodable {
+        let amount: Double
+        let from: String
     }
 
     struct Change: Decodable, Identifiable {
@@ -69,9 +78,11 @@ struct MonthReviewPage: Decodable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case month, name, since, allowance, spent, under, by, share, carry, changes, worth, line, current
+        case month, name, since, spent, saved, under, by, share, carry, changes, worth, line, current
         case nextName = "next_name"
         case firstMonth = "first_month"
+        case cameIn = "came_in"
+        case carriedIn = "carried_in"
     }
 
     init(from decoder: Decoder) throws {
@@ -81,8 +92,10 @@ struct MonthReviewPage: Decodable {
         nextName = try c.decode(String.self, forKey: .nextName)
         firstMonth = (try? c.decode(Bool.self, forKey: .firstMonth)) ?? false
         since = try? c.decodeIfPresent(String.self, forKey: .since)
-        allowance = try c.decode(Double.self, forKey: .allowance)
+        cameIn = (try? c.decode(Double.self, forKey: .cameIn)) ?? 0
         spent = try c.decode(Double.self, forKey: .spent)
+        saved = (try? c.decode(Double.self, forKey: .saved)) ?? 0
+        carriedIn = try? c.decodeIfPresent(CarriedIn.self, forKey: .carriedIn)
         under = try c.decode(Bool.self, forKey: .under)
         by = try c.decode(Double.self, forKey: .by)
         share = (try? c.decode(Double.self, forKey: .share)) ?? 0
@@ -109,10 +122,15 @@ private struct ReviewOK: Decodable {
     var ok: Bool? = nil
 }
 
-/// "$312 under your Allowance", "$140 over your Allowance".
+/// "$312 left over", "$460 over": the month on its own, Cash flow's card.
 enum MonthReviewWords {
     static func result(under: Bool, by: Double) -> String {
-        "\(Format.whole(by)) \(under ? "under" : "over") your Allowance"
+        "\(Format.whole(by)) \(under ? "left over" : "over")"
+    }
+
+    /// "Plus $10,746 over from October", "Plus $200 left over from October".
+    static func carriedIn(_ amount: Double, from month: String) -> String {
+        "Plus \(Format.whole(amount)) \(amount < 0 ? "over" : "left over") from \(month)"
     }
 
     /// "+$339 carries into November", "−$113 taken off November".
@@ -151,7 +169,7 @@ struct MonthReviewCardView: View {
                         .font(.custom("Figtree-SemiBold", size: 12, relativeTo: .caption)).tracking(1.2)
                         .foregroundColor(Pearl.muted)
                     (Text(Format.whole(card.by)).foregroundColor(tone)
-                        + Text(" \(card.under ? "under" : "over") your Allowance").foregroundColor(Pearl.ink))
+                        + Text(" \(card.under ? "left over" : "over")").foregroundColor(Pearl.ink))
                         .font(.custom("Fraunces-SemiBold", size: 22, relativeTo: .title2))
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 2)
@@ -199,7 +217,7 @@ struct MonthReviewCardView: View {
 
 // MARK: - MR-04d · Cash flow's row
 
-/// "October in review · $312 under your Allowance", the small pearl (36)
+/// "October in review · $312 left over", the small pearl (36)
 /// and a chevron, on its own card at the top of its month.
 struct MonthReviewRow: View {
     let month: MonthReviewMonths.Month
@@ -421,30 +439,47 @@ private struct MonthReviewBody: View {
     }
 }
 
-/// review.css `.mr-hero` on the Fact card: "YOUR OCTOBER ALLOWANCE" (or
-/// "SINCE YOU JOINED, OCT 12"), "$312 under" (Fraunces 34, money-in; over in
-/// over-ink, the only red), "Spent $2,088 of $2,400", the meter, then
+/// review.css `.mr-hero` on the Fact card: "YOUR OCTOBER" (or "SINCE YOU
+/// JOINED, OCT 12"), "$312 left over" (Fraunces 34, money-in; over in
+/// over-ink, the only red), Cash flow's "Came in · Spent · Saved", "Plus
+/// $X over from September" when the month before carried in, the meter, then
 /// Claude's line under a hairline with the nacre dot (MR-03b: none, nothing
 /// says so).
 private struct MonthReviewHero: View {
     let page: MonthReviewPage
 
+    /// "Came in $6,588 · Spent $5,888 · Saved $1,160" (no Saved when nothing was).
+    private var summary: String {
+        var parts = ["Came in \(Format.whole(page.cameIn))", "Spent \(Format.whole(page.spent))"]
+        if page.saved >= 0.5 { parts.append("Saved \(Format.whole(page.saved))") }
+        return parts.joined(separator: " · ")
+    }
+
     private var over: String {
         if page.firstMonth, let since = page.since { return "Since you joined, \(Format.short(since))" }
-        return "Your \(page.name) Allowance"
+        return "Your \(page.name)"
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 AskStyle.over(over)
-                Text("\(Format.whole(page.by)) \(page.under ? "under" : "over")")
+                Text(MonthReviewWords.result(under: page.under, by: page.by))
                     .font(AskStyle.big).monospacedDigit()
                     .foregroundColor(page.under ? Pearl.moneyIn : AllowanceZone.overInk)
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .padding(.top, 2)
-                Text("Spent \(Format.whole(page.spent)) of \(Format.whole(page.allowance))")
-                    .font(Nacre.subheadline).foregroundColor(Pearl.muted)
+                // Cash flow's card, word for word (2026-12-05).
+                Text(summary).font(Nacre.subheadline).foregroundColor(Pearl.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let c = page.carriedIn, abs(c.amount) >= 0.5 {
+                    Text(MonthReviewWords.carriedIn(c.amount, from: c.from))
+                        .font(Nacre.subheadline)
+                        .foregroundColor(c.amount < 0 ? AllowanceZone.overInk : Pearl.moneyIn)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 2)
+                        .accessibilityIdentifier("month-review-carried-in")
+                }
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("month-review-figure")

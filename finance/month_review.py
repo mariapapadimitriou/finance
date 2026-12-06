@@ -10,9 +10,9 @@ page, MR-A1 to MR-A3, direction A).
 Python computes every number and picks every row (product owner,
 2026-11-30):
 
-* How it went: last month's Allowance as it stood on its last day
-  (`api._home_sts` on that day), what she spent of it, and how far under or
-  over. The same gauge numbers Home and Cash flow draw.
+* How it went: the month on its own, Cash flow's month card to the cent
+  (`api._month_results`: came in, spent, saved, and left over or over),
+  with what the month before carried in as its own line (2026-12-05).
 * Into <month>: the From last month row of the next month's Allowance, the
   very row How it adds up (H-30) shows (`safe_to_spend.from_last_month` on
   `api._month_results`), so the two can't differ.
@@ -113,9 +113,12 @@ def facts(st, txns, month: str, today: date, carry: bool = True) -> dict | None:
     """How `month` went, or None when it has no review: not closed yet, under
     MIN_DAYS days of data (MR-03d), or no Allowance that month.
 
-    {month, first_month, since, allowance, spent, under, by, share, carry}
-    `by` is how far under (or over, `under` false); `carry` is the From last
-    month row of the month after (None with nothing carried)."""
+    {month, first_month, since, came_in, spent, saved, under, by, share,
+    allowance, carried_in, carried_from, carry}
+    `by` is how far the month on its own left over (or over, `under` false);
+    `carried_in` what the month before carried into it (None with nothing);
+    `carry` is the From last month row of the month after (None with
+    nothing carried), so carry = -by or by, plus carried_in, plus late lines."""
     if not txns or month >= today.strftime("%Y-%m"):
         return None
     first = min(t.date[:10] for t in txns)
@@ -126,13 +129,26 @@ def facts(st, txns, month: str, today: date, carry: bool = True) -> dict | None:
     sts = core._home_sts(st, txns, end)
     if sts.get("state") not in ("ok", "over") or sts.get("allowance") is None:
         return None
-    allowance, spent = float(sts["allowance"]), float(sts["spent"])
-    left = round(allowance - spent, 2)
+    # The month on its own, Cash flow's card to the cent (2026-12-05: the
+    # review said "$11,225 over" beside Cash flow's "Over $460" because it
+    # was the Allowance with October's carry in it). What the month before
+    # carried in is its own line, and Into <next> still adds both.
+    res = core._month_results(st, txns).get(month) or {}
+    came_in = round(float(res.get("income") or 0.0), 2)
+    spent = round(float(res.get("spent") or 0.0), 2)
+    saved = round(float(res.get("saved") or 0.0), 2)
+    own = round(came_in - spent - saved, 2)
+    carried_in = round(float(res.get("left") or 0.0) - own, 2) if res else 0.0
     out = {"month": month, "first_month": first[:7] == month,
            "since": first if first[:7] == month else None,
-           "allowance": allowance, "spent": spent, "under": left >= 0, "by": abs(left),
-           # The meter (MR-02): spent as a share of the Allowance, full when over.
-           "share": 1.0 if allowance <= 0 else round(min(max(spent / allowance, 0.0), 1.0), 4),
+           "came_in": came_in, "spent": spent, "saved": saved,
+           "under": own >= 0, "by": abs(own),
+           # Kept for apps from before 2026-12-05, which still decode it.
+           "allowance": float(sts["allowance"]),
+           # The meter (MR-02): spent and saved as a share of what came in, full when over.
+           "share": 1.0 if came_in <= 0 else round(min(max((spent + saved) / came_in, 0.0), 1.0), 4),
+           "carried_in": carried_in if abs(carried_in) >= 0.005 else None,
+           "carried_from": _name(_prev(month)),
            "carry": None}
     if carry:
         nxt = _next(month)
@@ -267,7 +283,7 @@ def opted_in(st, user) -> bool:
 
 
 def _by_words(f: dict) -> str:
-    share = f["by"] / f["allowance"] if f["allowance"] > 0 else 1.0
+    share = f["by"] / f["came_in"] if f["came_in"] > 0 else 1.0
     return "just" if share < 0.02 else "a little" if share < 0.10 else "some" if share < 0.25 else "a lot"
 
 
@@ -362,8 +378,11 @@ def page(st, month: str, today: date, *, user=None, base=None, user_id=None,
     return {
         "month": month, "name": _name(month), "next_name": _name(_next(month)),
         "first_month": f["first_month"], "since": f["since"],
-        "allowance": f["allowance"], "spent": f["spent"], "under": f["under"], "by": f["by"],
-        "share": f["share"],
+        "came_in": f["came_in"], "spent": f["spent"], "saved": f["saved"],
+        "under": f["under"], "by": f["by"], "share": f["share"], "allowance": f["allowance"],
+        # What the month before left, already in Into <next>: "Plus $X over from October".
+        "carried_in": (None if f["carried_in"] is None
+                       else {"amount": f["carried_in"], "from": f["carried_from"]}),
         # Tapping it opens How it adds up, which is this month's: only on
         # the review of last month.
         "carry": None if f["carry"] is None else {"amount": f["carry"], "opens": current},
