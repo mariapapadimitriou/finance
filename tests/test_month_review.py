@@ -120,19 +120,43 @@ class TestNumbers:
         assert got["month"] == OCT and got["name"] == "October" and got["next_name"] == "November"
         p = page(client)
         assert got["under"] == p["under"] and got["by"] == p["by"]
-        assert p["by"] == round(abs(p["allowance"] - p["spent"]), 2)
+        assert p["by"] == round(abs(p["came_in"] - p["spent"] - p["saved"]), 2)
         # MR-02 / H-30: Into November is How it adds up's own From last month.
         assert got["carry"] == p["carry"]["amount"] == carried(client)
         assert p["carry"]["opens"] is True
 
-    def test_numbers_are_octobers_allowance_on_its_last_day(self, client):
-        from finance import api
+    def test_numbers_are_cash_flows_month_card(self, client):
+        """Came in, Spent and Saved are the month picker's, to the cent."""
         ledger(client)
-        st = client.st
-        sts = api._home_sts(st, st.all_transactions(), date(2026, 10, 31))
+        months = {m["month"]: m for m in client.get("/api/transactions/months").get_json()["months"]}
         p = page(client)
-        assert p["allowance"] == sts["allowance"] and p["spent"] == sts["spent"]
-        assert p["share"] == round(min(p["spent"] / p["allowance"], 1), 4)
+        assert (p["came_in"], p["spent"], p["saved"]) == (
+            months[OCT]["income"], months[OCT]["spent"], months[OCT]["saved"])
+        assert p["share"] == round(min((p["spent"] + p["saved"]) / p["came_in"], 1), 4)
+
+    def test_a_big_over_carried_in_stays_its_own_line(self, client):
+        """Anastasia, 2026-12-05: October ended far over, and November's
+        review said "$11,225 over" ("Spent $3,327 of $7,899", the Allowance's
+        minus dropped) beside Cash flow's "Over $460". November on its own is
+        Cash flow's; October's over is "Plus ... from October"; Into December
+        still adds both."""
+        ledger(client, oct_extra=[tx("2026-10-20", "Garage", 9000.0, "Auto", account="visa")])
+        client.st.add_transactions([
+            tx("2026-11-12", "Bistro", 400.0, "Dining", account="visa"),
+            tx("2026-11-14", "Grocer", 600.0, "Groceries", account="visa")])
+        client.clock["today"] = date(2026, 12, 2)
+        p = page(client, "2026-11")
+        own = round(p["came_in"] - p["spent"] - p["saved"], 2)
+        assert p["under"] == (own >= 0) and p["by"] == abs(own)
+        months = {m["month"]: m for m in client.get("/api/transactions/months").get_json()["months"]}
+        assert p["carried_in"] == {"amount": months[OCT]["left"], "from": "October"}
+        assert p["carried_in"]["amount"] < 0
+        # Into December = November on its own + what October carried in.
+        assert p["carry"]["amount"] == pytest.approx(own + p["carried_in"]["amount"], abs=0.01)
+
+    def test_nothing_carried_in_has_no_line(self, client):
+        ledger(client)
+        assert page(client)["carried_in"] is None
 
     def test_over(self, client):
         ledger(client, oct_extra=[tx("2026-10-20", "Garage", 9000.0, "Auto", account="visa")])
@@ -319,7 +343,7 @@ class TestLine:
         opt_in(client)
         fake = client.fake["client"] = Fake(reply)
         p = page(client)
-        assert p["line"] is None and p["allowance"] > 0
+        assert p["line"] is None and p["came_in"] > 0
         # Kept: never asked again for October.
         assert page(client)["line"] is None and len(fake.calls) == 1
         assert usage.rows(client.base)[-1]["outcome"] != "ok"

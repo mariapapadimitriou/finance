@@ -68,7 +68,8 @@ final class MonthReviewUITests: XCTestCase {
         if !found { step("no card") }
         XCTAssertTrue(found, "No review card on Home")
         XCTAssertTrue(element("in review").exists, "No \"<Month> in review\"")
-        XCTAssertTrue(element("your Allowance").exists, "No \"under your Allowance\"")
+        XCTAssertTrue(element("over").exists, "No \"$X left over\" or \"$X over\"")
+        XCTAssertFalse(element("your Allowance").exists, "Still says \"over your Allowance\"")
         XCTAssertFalse(element("safe to spend").exists, "Says safe to spend")
         step("home card")
         // XCUITest calls the card's button not hittable on Home (the card is
