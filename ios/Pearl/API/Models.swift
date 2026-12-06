@@ -383,6 +383,9 @@ struct Allowance: Decodable {
     /// plan, from_last_month) and the part of spent that paid bills.
     var rows: [Row] = []
     var billsPaid: Double? = nil
+    /// Home's switch (2026-12-06): "month" (this month on its own) or
+    /// "year" (last month's Leftover carries in, afresh each January).
+    var period: String? = nil
 
     struct Row: Decodable {
         let key: String
@@ -412,7 +415,7 @@ struct Allowance: Decodable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case state, amount, shown, month, estimate, from, spent, zone, rows
+        case state, amount, shown, month, estimate, from, spent, zone, rows, period
         case daysLeft = "days_left"
         case nextPay = "next_pay"
         case overBy = "over_by"
@@ -441,7 +444,14 @@ struct Allowance: Decodable {
         perDay = opt(Double.self, .perDay)
         rows = (opt([Lenient<Row>].self, .rows) ?? []).compactMap { $0.value }
         billsPaid = opt(Double.self, .billsPaid)
+        period = opt(String.self, .period)
     }
+}
+
+/// PUT /api/home/allowance-period's answer.
+struct AllowancePeriodAnswer: Decodable {
+    let safeToSpend: Allowance?
+    enum CodingKeys: String, CodingKey { case safeToSpend = "safe_to_spend" }
 }
 
 // MARK: - Home
