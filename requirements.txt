@@ -10,7 +10,7 @@ psycopg[binary]>=3.1.0
 # Bank connections. plaid-python talks to Plaid; cryptography encrypts the
 # access tokens before they reach the database, and linking is refused rather
 # than storing one in the clear, so this is required rather than optional.
-plaid-python>=18.0.0
+plaid-python>=18.0.0,<48  # 48 removed plaid.model
 cryptography>=42.0.0
 
 # Pearl passkeys (WebAuthn): checks a device's signature when you sign in
